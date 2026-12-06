@@ -110,6 +110,7 @@
 				</NcAppNavigationItem>
 			</template>
 			<NcAppNavigationItem key="menu-trashbin"
+				class="navigation-footer-item"
 				:to="{ name: routes.TRASHBIN }"
 				:name="t('bookmarks', 'Trash Bin')">
 				<TrashbinIcon slot="icon" :size="20" />
@@ -117,7 +118,7 @@
 					{{ deletedBookmarksCount | largeNumbers }}
 				</NcCounterBubble>
 			</NcAppNavigationItem>
-			<NcAppNavigationItem :name="t('bookmarks', 'Bookmarks Settings')" @click="settingsOpen = !settingsOpen">
+			<NcAppNavigationItem class="navigation-footer-item navigation-footer-settings" :name="t('bookmarks', 'Bookmarks Settings')" @click="settingsOpen = !settingsOpen">
 				<template #icon>
 					<CogIcon :size="20" />
 				</template>
@@ -244,5 +245,15 @@ export default {
 
 .navigation .dropTarget--active {
 	background: var(--color-primary-element-light);
+}
+
+.navigation .navigation-footer-item .app-navigation-entry-wrapper,
+.navigation .app-navigation-entry-wrapper.navigation-footer-item {
+	padding-inline: 8px;
+}
+
+.navigation .navigation-footer-settings .app-navigation-entry-wrapper,
+.navigation .app-navigation-entry-wrapper.navigation-footer-settings {
+	padding-bottom: 8px;
 }
 </style>
