@@ -166,7 +166,7 @@
     "Enter the path of a folder in your Files where bookmarked files should be stored." : "Den Pfad eines Ordners in deinen Dateien eingeben, in dem mit Lesezeichen versehene Dateien gespeichert werden sollen.",
     "Currently your administrator has disabled network access for this app, however, which is why Auto-archiving is disabled at the moment." : "Deine Administration hat aktuell den Netzwerkzugriff für diese App deaktiviert, daher ist die automatische Archivierung momentan deaktiviert.",
     "Auto-Backup" : "Automatische Datensicherung",
-    "The bookmarks app can automatically backup your bookmarks on a daily basis to prevent data loss when syncing bookmarks across devices." : "Die Lesezeichen-App kann täglich automatisch deine Lesezeichen sichern, um Datenverlust beim synchronisieren mit Geräten zu verhindern.",
+    "The bookmarks app can automatically backup your bookmarks on a daily basis to prevent data loss when syncing bookmarks across devices." : "Die Lesezeichen-App kann täglich automatisch deine Lesezeichen sichern, um Datenverlust beim Synchronisieren mit Geräten zu verhindern.",
     "Enable backups" : "Datensicherung aktivieren",
     "Enter the path of a folder in your Files where backups will be stored." : "Gib den Pfad eines Ordners in deinen Dateien ein, in dem deine Sicherungskopien gespeichert werden sollen.",
     "Context Chat integration" : "Kontext-Chat-Einbindung",
