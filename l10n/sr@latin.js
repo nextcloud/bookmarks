@@ -11,6 +11,8 @@ OC.L10N.register(
     "Search" : "Traži",
     "Empty trash bin" : "Isprazni kantu",
     "_%n folder_::_%n folders_" : ["%n fascikla","%n fascikle","%n fascikli"],
+    "Shared by {user}" : "Podelio {user}",
+    "Submit" : "Pošalji",
     "Cancel" : "Otkaži",
     "Shared with you" : "Shared with you",
     "Files" : "Фајлови",
