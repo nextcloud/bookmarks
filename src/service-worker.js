@@ -11,8 +11,10 @@ import PackageJson from '../package.json'
 const { version } = PackageJson
 const rev = '#1'
 
-const DYNAMIC_CACHE = `dynamic-cache-${version}` + rev
-const STATIC_CACHE = `static-cache-${version}` + rev
+const DYNAMIC_PREFIX = 'dynamic-cache-'
+const STATIC_PREFIX = 'static-cache-'
+const DYNAMIC_CACHE = DYNAMIC_PREFIX + version + rev
+const STATIC_CACHE = STATIC_PREFIX + version + rev
 const FILES_TO_CACHE = [
 	'./',
 ]
@@ -46,7 +48,8 @@ self.addEventListener('activate', (evt) => {
 	evt.waitUntil(
 		caches.keys().then((keyList) => {
 			return Promise.all(keyList.map((key) => {
-				if (key !== STATIC_CACHE && key !== DYNAMIC_CACHE) {
+				const isBookmarksCache = key.startsWith(STATIC_PREFIX) || key.startsWith(DYNAMIC_PREFIX)
+				if (isBookmarksCache && key !== STATIC_CACHE && key !== DYNAMIC_CACHE) {
 					return caches.delete(key)
 				}
 				return Promise.resolve()
