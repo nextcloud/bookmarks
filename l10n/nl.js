@@ -87,7 +87,7 @@ OC.L10N.register(
     "Go back" : "Teruggaan",
     "Share folder" : "Map delen",
     "Open folder details" : "Details van de map openen",
-    "Select one or more tags" : "Een of meer labels kiezen",
+    "Select one or more tags" : "Een of meer labels selecteren",
     "New" : "Nieuw",
     "New bookmark" : "Nieuwe bladwijzer",
     "New folder" : "Nieuwe map",
