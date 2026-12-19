@@ -46,7 +46,7 @@ if ('serviceWorker' in navigator) {
 		})
 		.catch(er => console.error(er))
 
-	window.caches.open('js').then(async cache => {
+	window.caches.open('bookmarks-js').then(async cache => {
 		const url = generateFilePath('bookmarks', '', 'js/bookmarks-main.js')
 		cache.put(url, await fetch(url))
 	})

@@ -11,8 +11,16 @@ import PackageJson from '../package.json'
 const { version } = PackageJson
 const rev = '#1'
 
-const DYNAMIC_CACHE = `dynamic-cache-${version}` + rev
-const STATIC_CACHE = `static-cache-${version}` + rev
+// Cache Storage is shared by the whole origin, so all our caches carry a
+// `bookmarks-` prefix and we only ever clean up caches with that prefix.
+const CACHE_PREFIX = 'bookmarks-'
+const DYNAMIC_CACHE = `${CACHE_PREFIX}dynamic-${version}` + rev
+const STATIC_CACHE = `${CACHE_PREFIX}static-${version}` + rev
+// Filled by main.js; must survive service worker updates
+const JS_CACHE = `${CACHE_PREFIX}js`
+const CURRENT_CACHES = [STATIC_CACHE, DYNAMIC_CACHE, JS_CACHE]
+// Cache names used by older versions of this app, before CACHE_PREFIX
+const LEGACY_CACHE_PATTERN = /^(static|dynamic)-cache-v?\d+\.\d+\.\d+(-[\w.]+)?#\d+$/
 const FILES_TO_CACHE = [
 	'./',
 ]
@@ -33,6 +41,21 @@ async function precache(cache, url) {
 	}))
 }
 
+// caches.match() would search every cache on the origin, including other apps'
+async function matchOwnCaches(request) {
+	for (const name of CURRENT_CACHES) {
+		if (!(await caches.has(name))) {
+			continue
+		}
+		const cache = await caches.open(name)
+		const response = await cache.match(request)
+		if (response) {
+			return response
+		}
+	}
+	return undefined
+}
+
 self.addEventListener('install', (evt) => {
 	evt.waitUntil(
 		caches.open(STATIC_CACHE).then((cache) => {
@@ -46,7 +69,8 @@ self.addEventListener('activate', (evt) => {
 	evt.waitUntil(
 		caches.keys().then((keyList) => {
 			return Promise.all(keyList.map((key) => {
-				if (key !== STATIC_CACHE && key !== DYNAMIC_CACHE) {
+				const isOurs = key.startsWith(CACHE_PREFIX) || LEGACY_CACHE_PATTERN.test(key)
+				if (isOurs && !CURRENT_CACHES.includes(key)) {
 					return caches.delete(key)
 				}
 				return Promise.resolve()
@@ -72,7 +96,7 @@ self.addEventListener('fetch', (event) => {
 		}).catch((e) => {
 			console.debug(e)
 			console.debug('Hitting cache', { request: event.request })
-			return caches.match(event.request)
+			return matchOwnCaches(event.request)
 		}),
 	)
 })
