@@ -992,53 +992,147 @@ class TreeMapper extends QBMapper {
 	 */
 	public function getSubFolders(int $folderId, $layers = 0, ?bool $isSoftDeleted = null): array {
 		$isSoftDeleted = $isSoftDeleted ?? $this->isEntrySoftDeleted(TreeMapper::TYPE_FOLDER, $folderId);
-		if (!$isSoftDeleted) {
-			$folders = $this->treeCache->get(TreeCacheManager::CATEGORY_SUBFOLDERS, TreeMapper::TYPE_FOLDER, $folderId);
-			if ($folders !== null) {
-				return $folders;
-			}
-		} else {
-			$folders = $this->treeCache->get(TreeCacheManager::CATEGORY_DELETED_SUBFOLDERS, TreeMapper::TYPE_FOLDER, $folderId);
-			if ($folders !== null) {
-				return $folders;
-			}
+		$category = $isSoftDeleted ? TreeCacheManager::CATEGORY_DELETED_SUBFOLDERS : TreeCacheManager::CATEGORY_SUBFOLDERS;
+		$folders = $this->treeCache->get($category, TreeMapper::TYPE_FOLDER, $folderId);
+		if ($folders !== null) {
+			return $folders;
 		}
-		$folders = array_map(function (Folder $folder) use ($layers, $folderId, $isSoftDeleted) {
-			$array = $folder->toArray();
-			$array['userDisplayName'] = $this->userManager->get($array['userId'])->getDisplayName();
-			$array['parent_folder'] = $folderId;
+		$subFoldersOf = $this->loadSubFolderLevels($folderId, (int)$layers, $isSoftDeleted);
+		return $this->buildSubFolders($folderId, (int)$layers, $category, $subFoldersOf, []);
+	}
+
+	/**
+	 * Loads the folders and shared folders below a folder one tree level at a time
+	 * (a few queries per level), instead of two queries per folder.
+	 *
+	 * @param int $folderId
+	 * @param int $layers [-1, inf]
+	 * @param bool $isSoftDeleted
+	 * @return array<int, list<array>> parent folder id => its sub folders in display order (folders, then shared folders), without 'children'
+	 */
+	private function loadSubFolderLevels(int $folderId, int $layers, bool $isSoftDeleted): array {
+		$subFoldersOf = [];
+		$displayNames = [];
+		$displayName = function (string $userId) use (&$displayNames): string {
+			return $displayNames[$userId] ??= $this->userManager->get($userId)->getDisplayName();
+		};
+		$seen = [$folderId => true];
+		$parents = [$folderId];
+		for ($depth = 0; count($parents) > 0 && ($layers < 0 || $depth <= $layers); $depth++) {
+			$nextParents = [];
+			foreach (array_chunk($parents, 1000) as $chunk) {
+				$folders = [];
+				foreach ($this->findSubFolderRows(TreeMapper::TYPE_FOLDER, $chunk, $isSoftDeleted) as [$parent, $folder]) {
+					/** @var Folder $folder */
+					$array = $folder->toArray();
+					$array['userDisplayName'] = $displayName($array['userId']);
+					$array['parent_folder'] = $parent;
+					$folders[$parent][] = $array;
+				}
+
+				$shareRows = $this->findSubFolderRows(TreeMapper::TYPE_SHARE, $chunk, $isSoftDeleted);
+				$originals = $this->findFoldersById(array_map(static fn (array $row) => $row[1]->getFolderId(), $shareRows));
+				$shares = [];
+				foreach ($shareRows as [$parent, $sharedFolder]) {
+					/** @var SharedFolder $sharedFolder */
+					$folder = $originals[$sharedFolder->getFolderId()] ?? null;
+					if ($folder === null) {
+						$this->logger->error('Failed to load a shared folder', ['folderId' => $sharedFolder->getFolderId()]);
+						continue;
+					}
+					$array = $sharedFolder->toArray();
+					$array['id'] = $folder->getId();
+					$array['userId'] = $folder->getUserId();
+					$array['userDisplayName'] = $displayName($array['userId']);
+					$array['parent_folder'] = $parent;
+					$shares[$parent][] = $array;
+				}
+
+				foreach ($chunk as $parent) {
+					$subFoldersOf[$parent] = array_merge($folders[$parent] ?? [], $shares[$parent] ?? []);
+					foreach ($subFoldersOf[$parent] as $array) {
+						if (!isset($seen[$array['id']])) {
+							$seen[$array['id']] = true;
+							$nextParents[] = $array['id'];
+						}
+					}
+				}
+			}
+			$parents = $nextParents;
+		}
+		return $subFoldersOf;
+	}
+
+	/**
+	 * @param string $type TreeMapper::TYPE_FOLDER or TreeMapper::TYPE_SHARE
+	 * @param list<int> $parentFolders at most 1000
+	 * @param bool $isSoftDeleted
+	 * @return list<array{0: int, 1: Entity}> [parent folder id, child entity], ordered by parent and index
+	 */
+	private function findSubFolderRows(string $type, array $parentFolders, bool $isSoftDeleted): array {
+		$qb = $this->selectFromType($type, ['t.parent_folder']);
+		$qb
+			->join('i', 'bookmarks_tree', 't', $qb->expr()->eq('t.id', 'i.id'))
+			->where($qb->expr()->in('t.parent_folder', $qb->createNamedParameter($parentFolders, IQueryBuilder::PARAM_INT_ARRAY)))
+			->andWhere($qb->expr()->eq('t.type', $qb->createNamedParameter($type)))
+			->andWhere($isSoftDeleted ? $qb->expr()->isNotNull('t.soft_deleted_at') : $qb->expr()->isNull('t.soft_deleted_at'))
+			->orderBy('t.parent_folder', 'ASC')
+			->addOrderBy('t.index', 'ASC')
+			->addOrderBy('t.id', 'ASC');
+		if ($type === TreeMapper::TYPE_SHARE) {
+			$this->joinOriginalFolderNotSoftDeleted($qb);
+		}
+		$result = $qb->executeQuery();
+		$rows = [];
+		while ($row = $result->fetch()) {
+			$parent = (int)$row['parent_folder'];
+			unset($row['parent_folder']);
+			$rows[] = [$parent, $this->mapRowToEntityWithClass($row, $this->entityClasses[$type])];
+		}
+		$result->closeCursor();
+		return $rows;
+	}
+
+	/**
+	 * @param list<int> $ids
+	 * @return array<int, Folder> folder id => folder; ids that don't exist are left out
+	 */
+	private function findFoldersById(array $ids): array {
+		$folders = [];
+		foreach (array_chunk(array_values(array_unique($ids)), 1000) as $chunk) {
+			$qb = $this->selectFromType(TreeMapper::TYPE_FOLDER);
+			$qb->where($qb->expr()->in('i.id', $qb->createNamedParameter($chunk, IQueryBuilder::PARAM_INT_ARRAY)));
+			$result = $qb->executeQuery();
+			while ($row = $result->fetch()) {
+				$folder = Folder::fromRow($row);
+				$folders[$folder->getId()] = $folder;
+			}
+			$result->closeCursor();
+		}
+		return $folders;
+	}
+
+	/**
+	 * Builds the nested sub folder arrays from loadSubFolderLevels' result and caches every
+	 * complete (layers < 0) subtree, as the recursive version did.
+	 *
+	 * @param array<int, list<array>> $subFoldersOf
+	 * @param array<int, true> $path the folders above this one, to stop at a cycle
+	 * @psalm-return list<array{parent_folder: int, id: int, userId: string, userDisplayName: string, children?: array}>
+	 */
+	private function buildSubFolders(int $folderId, int $layers, string $category, array $subFoldersOf, array $path): array {
+		$path[$folderId] = true;
+		$folders = [];
+		foreach ($subFoldersOf[$folderId] ?? [] as $array) {
 			if ($layers !== 0) {
-				$array['children'] = $this->getSubFolders($folder->getId(), $layers - 1, $isSoftDeleted);
+				$array['children'] = isset($path[$array['id']])
+					? []
+					: $this->buildSubFolders($array['id'], $layers - 1, $category, $subFoldersOf, $path);
 			}
-			return $array;
-		}, $this->findChildren(TreeMapper::TYPE_FOLDER, $folderId, $isSoftDeleted));
-		$shares = array_map(function (SharedFolder $sharedFolder) use ($layers, $folderId, $isSoftDeleted) {
-			try {
-				$folder = $this->folderMapper->find($sharedFolder->getFolderId());
-			} catch (DoesNotExistException|MultipleObjectsReturnedException|Exception $e) {
-				$this->logger->error('Failed to load a shared folder', ['exception' => $e]);
-				return null;
-			}
-			$array = $sharedFolder->toArray();
-			$array['id'] = $folder->getId();
-			$array['userId'] = $folder->getUserId();
-			$array['userDisplayName'] = $this->userManager->get($array['userId'])->getDisplayName();
-			$array['parent_folder'] = $folderId;
-			if ($layers !== 0) {
-				$array['children'] = $this->getSubFolders($folder->getId(), $layers - 1, $isSoftDeleted);
-			}
-			return $array;
-		}, $this->findChildren(TreeMapper::TYPE_SHARE, $folderId, $isSoftDeleted));
-		$shares = array_values(array_filter($shares, fn ($data) => $data !== null));
-		if (count($shares) > 0) {
-			array_push($folders, ...$shares);
+			$folders[] = $array;
 		}
 		if ($layers < 0) {
-			if (!$isSoftDeleted) {
-				$this->treeCache->set(TreeCacheManager::CATEGORY_SUBFOLDERS, TreeMapper::TYPE_FOLDER, $folderId, $folders);
-			} else {
-				$this->treeCache->set(TreeCacheManager::CATEGORY_DELETED_SUBFOLDERS, TreeMapper::TYPE_FOLDER, $folderId, $folders);
-			}
+			$this->treeCache->set($category, TreeMapper::TYPE_FOLDER, $folderId, $folders);
 		}
 		return $folders;
 	}
