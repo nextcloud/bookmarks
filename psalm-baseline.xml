@@ -37,8 +37,6 @@
       <code><![CDATA[Folder]]></code>
       <code><![CDATA[Folder]]></code>
       <code><![CDATA[Folder]]></code>
-      <code><![CDATA[Folder]]></code>
-      <code><![CDATA[SharedFolder]]></code>
     </ReservedWord>
   </file>
   <file src="lib/ExportResponse.php">
