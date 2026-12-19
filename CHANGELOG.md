@@ -4,6 +4,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [17.0.3] - 2026-12-19
+
+### Fixed
+
+* fix(service-worker): Improve caching strategy
+* fix(service-worker): Only clean up own caches
+* fix(BookmarkReferenceProvider): Look up a URL once and check permissions for the found bookmark
+* fix: TypeError: Argument 3 passed to MiddlewareDispatcher::before (#1154; thanks to Goransh walia)
+* fix(BookmarkService): Find a bookmark by URL without walking the whole tree (Thanks to Vítor Correia)
+* perf(Folder): Load the public links of own folders in one request (Thanks to Vítor Correia)
+* perf(WebViewController): Compute the app page's tree counts in one pass (Thanks to Vítor Correia)
+* fix(l10n): Update translations from Transifex
+
 ## [17.0.2] - 2026-11-09
 
 ### Fixed
