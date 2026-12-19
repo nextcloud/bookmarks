@@ -22,6 +22,7 @@ OC.L10N.register(
     "Empty trash bin" : "Iztīrīt atkritni",
     "_%n folder_::_%n folders_" : ["%n mapes","%n mape","%n mapes"],
     "Add a bookmark" : "Pievienot grāmatzīmi",
+    "Shared by {user}" : "Koplietoja {user}",
     "Rename folder" : "Pārdēvēt mapi",
     "Choose folder" : "Izvēlēties mapi",
     "Submit" : "Iesniegt",

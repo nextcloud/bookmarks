@@ -23,6 +23,7 @@ OC.L10N.register(
     "_%n folder_::_%n folders_" : ["%n dosierujo","%n dosierujoj"],
     "Add a bookmark" : "Aldoni legosignon",
     "Enter folder title" : "Entajpu titolon de la dosierujo",
+    "Shared by {user}" : "Kunhavigita de {user}",
     "Rename folder" : "Alinomigi dosierujon",
     "Submit" : "Sendi",
     "Cancel" : "Nuligi",
