@@ -997,21 +997,27 @@ class TreeMapper extends QBMapper {
 		if ($folders !== null) {
 			return $folders;
 		}
-		$subFoldersOf = $this->loadSubFolderLevels($folderId, (int)$layers, $isSoftDeleted);
-		return $this->buildSubFolders($folderId, (int)$layers, $category, $subFoldersOf, []);
+		[$subFoldersOf, $cachedSubFolders] = $this->loadSubFolderLevels($folderId, (int)$layers, $isSoftDeleted, $category);
+		return $this->buildSubFolders($folderId, (int)$layers, $category, $subFoldersOf, $cachedSubFolders, []);
 	}
 
 	/**
 	 * Loads the folders and shared folders below a folder one tree level at a time
-	 * (a few queries per level), instead of two queries per folder.
+	 * (a few queries per level), instead of two queries per folder. Doesn't go below a
+	 * folder whose sub folders are still cached: after a change, only the changed folder
+	 * and the folders above it are missing from the cache.
 	 *
 	 * @param int $folderId
 	 * @param int $layers [-1, inf]
 	 * @param bool $isSoftDeleted
-	 * @return array<int, list<array>> parent folder id => its sub folders in display order (folders, then shared folders), without 'children'
+	 * @param string $category the cache category to look in
+	 * @return array{0: array<int, list<array>>, 1: array<int, array>} parent folder id => its sub folders in display order
+	 *                                                                 (folders, then shared folders), without 'children';
+	 *                                                                 folder id => its complete cached sub folders
 	 */
-	private function loadSubFolderLevels(int $folderId, int $layers, bool $isSoftDeleted): array {
+	private function loadSubFolderLevels(int $folderId, int $layers, bool $isSoftDeleted, string $category): array {
 		$subFoldersOf = [];
+		$cachedSubFolders = [];
 		$displayNames = [];
 		$displayName = function (string $userId) use (&$displayNames): string {
 			return $displayNames[$userId] ??= $this->userManager->get($userId)->getDisplayName();
@@ -1020,6 +1026,7 @@ class TreeMapper extends QBMapper {
 		$parents = [$folderId];
 		for ($depth = 0; count($parents) > 0 && ($layers < 0 || $depth <= $layers); $depth++) {
 			$nextParents = [];
+			$isLastLevel = $depth === $layers;
 			foreach (array_chunk($parents, 1000) as $chunk) {
 				$folders = [];
 				foreach ($this->findSubFolderRows(TreeMapper::TYPE_FOLDER, $chunk, $isSoftDeleted) as [$parent, $folder]) {
@@ -1050,17 +1057,27 @@ class TreeMapper extends QBMapper {
 
 				foreach ($chunk as $parent) {
 					$subFoldersOf[$parent] = array_merge($folders[$parent] ?? [], $shares[$parent] ?? []);
+					if ($isLastLevel) {
+						continue;
+					}
 					foreach ($subFoldersOf[$parent] as $array) {
-						if (!isset($seen[$array['id']])) {
-							$seen[$array['id']] = true;
-							$nextParents[] = $array['id'];
+						$id = $array['id'];
+						if (isset($seen[$id])) {
+							continue;
+						}
+						$seen[$id] = true;
+						$cached = $this->treeCache->get($category, TreeMapper::TYPE_FOLDER, $id);
+						if ($cached !== null) {
+							$cachedSubFolders[$id] = $cached;
+						} else {
+							$nextParents[] = $id;
 						}
 					}
 				}
 			}
 			$parents = $nextParents;
 		}
-		return $subFoldersOf;
+		return [$subFoldersOf, $cachedSubFolders];
 	}
 
 	/**
@@ -1114,20 +1131,21 @@ class TreeMapper extends QBMapper {
 
 	/**
 	 * Builds the nested sub folder arrays from loadSubFolderLevels' result and caches every
-	 * complete (layers < 0) subtree, as the recursive version did.
+	 * complete (layers < 0) subtree that wasn't cached yet, as the recursive version did.
 	 *
 	 * @param array<int, list<array>> $subFoldersOf
+	 * @param array<int, array> $cachedSubFolders
 	 * @param array<int, true> $path the folders above this one, to stop at a cycle
 	 * @psalm-return list<array{parent_folder: int, id: int, userId: string, userDisplayName: string, children?: array}>
 	 */
-	private function buildSubFolders(int $folderId, int $layers, string $category, array $subFoldersOf, array $path): array {
+	private function buildSubFolders(int $folderId, int $layers, string $category, array $subFoldersOf, array $cachedSubFolders, array $path): array {
 		$path[$folderId] = true;
 		$folders = [];
 		foreach ($subFoldersOf[$folderId] ?? [] as $array) {
 			if ($layers !== 0) {
-				$array['children'] = isset($path[$array['id']])
+				$array['children'] = $cachedSubFolders[$array['id']] ?? (isset($path[$array['id']])
 					? []
-					: $this->buildSubFolders($array['id'], $layers - 1, $category, $subFoldersOf, $path);
+					: $this->buildSubFolders($array['id'], $layers - 1, $category, $subFoldersOf, $cachedSubFolders, $path));
 			}
 			$folders[] = $array;
 		}

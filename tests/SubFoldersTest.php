@@ -174,6 +174,87 @@ class SubFoldersTest extends TestCase {
 	}
 
 	/**
+	 * After a change only the changed folder and the folders above it are missing from
+	 * the cache: the other subtrees are taken from the cache, and nothing below them is
+	 * loaded or written again.
+	 */
+	public function testReusesCachedSubtrees(): void {
+		$user = $this->user('subfolders_reuse');
+		$root = $this->root($user);
+		$a = $this->folder($user, 'a', $root);
+		$a1 = $this->folder($user, 'a1', $a);
+		$b = $this->folder($user, 'b', $root);
+		$b1 = $this->folder($user, 'b1', $b);
+
+		$category = TreeCacheManager::CATEGORY_SUBFOLDERS;
+		$type = Db\TreeMapper::TYPE_FOLDER;
+		$this->treeCache->invalidateAll();
+		$this->treeMapper->getSubFolders($root, -1, false);
+		// mark b's cached subtree, and leave a gap below it that only a walk through b would fill
+		$marked = $this->treeCache->get($category, $type, $b);
+		$marked[0]['title'] = 'b1 from the cache';
+		$this->treeCache->set($category, $type, $b, $marked);
+		$this->treeCache->remove($type, $b1);
+
+		\OCP\Server::get(FolderService::class)->updateSharedFolderOrFolder($user, $a1, 'a1 renamed');
+		$this->assertNull($this->treeCache->get($category, $type, $root));
+
+		$expected = ['a' => ['a1 renamed' => []], 'b' => ['b1 from the cache' => []]];
+		// a layer limit reads the cache too, but writes nothing
+		$this->assertSame($expected, $this->titles($this->treeMapper->getSubFolders($root, 1, false)));
+		$this->assertNull($this->treeCache->get($category, $type, $root));
+
+		$tree = $this->treeMapper->getSubFolders($root, -1, false);
+		$this->assertSame($expected, $this->titles($tree));
+		$this->assertSame($tree, $this->treeCache->get($category, $type, $root));
+		$this->assertSame($this->reference($a, -1, false), $this->treeCache->get($category, $type, $a));
+		$this->assertSame($marked, $this->treeCache->get($category, $type, $b));
+		$this->assertNull($this->treeCache->get($category, $type, $b1));
+
+		// the trash has a cache of its own
+		$this->treeMapper->softDeleteEntry($type, $b);
+		$this->treeCache->set($category, $type, $b1, $marked);
+		$this->assertSame(['b1' => []], $this->titles($this->treeMapper->getSubFolders($b, -1, true)));
+	}
+
+	/**
+	 * The tree stays right when it's built from a partly cached one, for the owner of a
+	 * shared folder and for its recipient.
+	 */
+	public function testChangesWithWarmCache(): void {
+		$owner = $this->user('subfolders_owner');
+		$recipient = $this->user('subfolders_recipient');
+		$folderService = \OCP\Server::get(FolderService::class);
+		$shared = $this->folder($owner, 'shared', $this->root($owner));
+		$s1 = $this->folder($owner, 's1', $shared);
+		$s11 = $this->folder($owner, 's11', $s1);
+		$s2 = $this->folder($owner, 's2', $shared);
+		$own = $this->folder($recipient, 'own', $this->root($recipient));
+		$this->folder($recipient, 'own1', $own);
+		$folderService->createShare($shared, $recipient, IShare::TYPE_USER, true, false);
+
+		$assertTrees = function (array $sharedTitles, string $message) use ($owner, $recipient): void {
+			foreach ([$owner => ['shared' => $sharedTitles], $recipient => ['own' => ['own1' => []], 'shared' => $sharedTitles]] as $user => $titles) {
+				$tree = $this->treeMapper->getSubFolders($this->root($user), -1, false);
+				$this->assertSame($this->reference($this->root($user), -1, false), $tree, "$message, $user");
+				$this->assertSame($titles, $this->titles($tree), "$message, $user");
+			}
+		};
+		$this->treeCache->invalidateAll();
+		$assertTrees(['s1' => ['s11' => []], 's2' => []], 'cold');
+		$folderService->updateSharedFolderOrFolder($owner, $s11, 's11 renamed');
+		$assertTrees(['s1' => ['s11 renamed' => []], 's2' => []], 'renamed');
+		$this->treeMapper->move(Db\TreeMapper::TYPE_FOLDER, $s11, $s2);
+		$assertTrees(['s1' => [], 's2' => ['s11 renamed' => []]], 'moved');
+		$this->folder($owner, 's12', $s1);
+		$assertTrees(['s1' => ['s12' => []], 's2' => ['s11 renamed' => []]], 'added');
+		$this->treeMapper->softDeleteEntry(Db\TreeMapper::TYPE_FOLDER, $s2);
+		$assertTrees(['s1' => ['s12' => []]], 'trashed');
+		$this->treeMapper->softUndeleteEntry(Db\TreeMapper::TYPE_FOLDER, $s2);
+		$assertTrees(['s1' => ['s12' => []], 's2' => ['s11 renamed' => []]], 'restored');
+	}
+
+	/**
 	 * More folders on one level than fit in one IN () list (1000).
 	 */
 	public function testWideLevel(): void {
