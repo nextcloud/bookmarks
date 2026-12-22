@@ -10,6 +10,7 @@ namespace OCA\Bookmarks\Tests;
 use OCA\Bookmarks\Db;
 use OCA\Bookmarks\Service\FolderService;
 use OCA\Bookmarks\Service\TreeCacheManager;
+use OCP\ICache;
 use OCP\IUserManager;
 use OCP\Share\IShare;
 
@@ -174,6 +175,31 @@ class SubFoldersTest extends TestCase {
 	}
 
 	/**
+	 * Runs $callback and returns the ids of the folders whose sub folders it wrote to the cache.
+	 *
+	 * @return list<int>
+	 */
+	private function cacheWrites(callable $callback): array {
+		$property = new \ReflectionProperty(TreeCacheManager::class, 'caches');
+		$caches = $property->getValue($this->treeCache);
+		$cache = $caches[TreeCacheManager::CATEGORY_SUBFOLDERS];
+		$writes = [];
+		$recorder = $this->createMock(ICache::class);
+		$recorder->method('get')->willReturnCallback(fn ($key) => $cache->get($key));
+		$recorder->method('set')->willReturnCallback(function ($key, $value, $ttl = 0) use ($cache, &$writes) {
+			$writes[] = (int)substr($key, strlen(Db\TreeMapper::TYPE_FOLDER . ':'));
+			return $cache->set($key, $value, $ttl);
+		});
+		$property->setValue($this->treeCache, [TreeCacheManager::CATEGORY_SUBFOLDERS => $recorder] + $caches);
+		try {
+			$callback();
+		} finally {
+			$property->setValue($this->treeCache, $caches);
+		}
+		return $writes;
+	}
+
+	/**
 	 * After a change only the changed folder and the folders above it are missing from
 	 * the cache: the other subtrees are taken from the cache, and nothing below them is
 	 * loaded or written again.
@@ -201,10 +227,15 @@ class SubFoldersTest extends TestCase {
 
 		$expected = ['a' => ['a1 renamed' => []], 'b' => ['b1 from the cache' => []]];
 		// a layer limit reads the cache too, but writes nothing
-		$this->assertSame($expected, $this->titles($this->treeMapper->getSubFolders($root, 1, false)));
-		$this->assertNull($this->treeCache->get($category, $type, $root));
+		$tree = [];
+		$load = function (int $layers) use (&$tree, $root): void {
+			$tree = $this->treeMapper->getSubFolders($root, $layers, false);
+		};
+		$this->assertSame([], $this->cacheWrites(fn () => $load(1)));
+		$this->assertSame($expected, $this->titles($tree));
 
-		$tree = $this->treeMapper->getSubFolders($root, -1, false);
+		// only the changed folder and the folders above it are written
+		$this->assertEqualsCanonicalizing([$a1, $a, $root], $this->cacheWrites(fn () => $load(-1)));
 		$this->assertSame($expected, $this->titles($tree));
 		$this->assertSame($tree, $this->treeCache->get($category, $type, $root));
 		$this->assertSame($this->reference($a, -1, false), $this->treeCache->get($category, $type, $a));
