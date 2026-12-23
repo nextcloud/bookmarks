@@ -155,7 +155,18 @@ class FindTest extends TestCase {
 			'empty term next to another one' => [['', 'php'], 'and', ['https://php.net/']],
 			'percent sign is not a wildcard' => [['%'], 'and', [$wikipedia]],
 			'underscore is not a wildcard' => [['_'], 'and', []],
+			'comma does not join two tags' => [['one,three'], 'and', []],
+			'comma does not join two tags in the other order' => [['three,one'], 'and', []],
 		];
+	}
+
+	public function testSearchFindsEveryTagOfABookmark() {
+		// Joined, these are longer than MySQL's default group_concat_max_len of 1024 bytes
+		$tags = array_map(static fn (string $end) => str_repeat('long', 30) . $end, range('a', 'j'));
+		$this->tagMapper->addTo($tags, $this->bookmarkMapper->findByUrl($this->userId, 'https://php.net/')->getId());
+		foreach ($tags as $tag) {
+			$this->assertSame(['https://php.net/'], $this->urls($this->bookmarkMapper->findAll($this->userId, (new QueryParameters())->setSearch([$tag]))));
+		}
 	}
 
 	public function testSearchReturnsAllTagsAndFolders() {
