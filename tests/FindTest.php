@@ -185,7 +185,9 @@ class FindTest extends TestCase {
 		$this->assertSame(['https://php.net/'], $find((new QueryParameters())->setTags(['one'])->setFolder($folderId)->setSearch(['three', 'php'])));
 		$this->assertSame([], $find((new QueryParameters())->setTags(['one'])->setFolder($folderId)->setSearch(['google'])));
 		$this->assertSame(['https://php.net/'], $find((new QueryParameters())->setDuplicated(true)->setSearch(['one'])));
+		$this->assertSame([], $find((new QueryParameters())->setDuplicated(true)->setSearch(['google'])));
 		$this->assertSame(['https://github.com/nextcloud/bookmarks/projects/1'], $find((new QueryParameters())->setUntagged(true)->setSearch(['nextcloud'])));
+		$this->assertSame([], $find((new QueryParameters())->setUntagged(true)->setSearch(['php'])));
 		$this->assertSame(['https://nextcloud.com/'], $find((new QueryParameters())->setSearch(['.com'])->setLimit(2)->setOffset(2)));
 
 		$this->treeMapper->softDeleteEntry(Db\TreeMapper::TYPE_BOOKMARK, $bookmarkId, $folderId);
