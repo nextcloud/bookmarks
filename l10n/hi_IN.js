@@ -1,0 +1,25 @@
+OC.L10N.register(
+    "bookmarks",
+    {
+    "Details" : "विवरण",
+    "Rename" : "नाम बदलें",
+    "Move" : "ले जाएँ",
+    "Select all" : "सभी चुनें",
+    "Go back" : "वापस जाएँ",
+    "New folder" : "नया फ़ोल्डर",
+    "Search" : "खोजें",
+    "_%n folder_::_%n folders_" : ["%n फ़ोल्डर","%n फ़ोल्डर"],
+    "Submit" : "सबमिट करें",
+    "Cancel" : "Cancel",
+    "Recent" : "हाल ही के",
+    "Files" : "फ़ाइलें",
+    "Delete" : "Delete",
+    "Need help?" : "सहायता चाहिए?",
+    "Tags" : "टैग",
+    "Owner" : "स्वामी",
+    "Sharing" : "साझाकरण",
+    "Allow resharing" : "दोबारा साझा करने की अनुमति दें",
+    "Folder" : "फ़ोल्डर",
+    "Save" : "Save"
+},
+"nplurals=2; plural=(n != 1);");
