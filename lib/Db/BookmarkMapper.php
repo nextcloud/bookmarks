@@ -469,12 +469,19 @@ class BookmarkMapper extends QBMapper {
 			return;
 		}
 
-		$tagsCol = $this->_getTagsColumn($qb);
 		$filterExpressions = [];
 		$otherColumns = ['b.url', 'b.title', 'b.description', 'b.text_content'];
 		foreach ($filters as $filter) {
+			// The tags are looked up in a subquery, so that this can be a WHERE condition. As a HAVING condition on the
+			// aggregated tags it would only apply after all of the user's bookmarks have been sorted and grouped.
+			$tagQuery = $this->db->getQueryBuilder();
+			$tagQuery->automaticTablePrefix(false);
+			$tagQuery->select('ts.bookmark_id')
+				->from('*PREFIX*bookmarks_tags', 'ts')
+				->where($tagQuery->expr()->eq('ts.bookmark_id', 'b.id'))
+				->andWhere($tagQuery->expr()->iLike('ts.tag', $qb->createPositionalParameter('%' . $this->db->escapeLikeParameter($filter) . '%')));
 			$expr = [];
-			$expr[] = $qb->expr()->iLike($tagsCol, $qb->createPositionalParameter('%' . $this->db->escapeLikeParameter($filter) . '%'));
+			$expr[] = $qb->createFunction('EXISTS(' . $tagQuery->getSQL() . ')');
 			foreach ($otherColumns as $col) {
 				$expr[] = $qb->expr()->iLike(
 					$qb->createFunction($qb->getColumnName($col)),
@@ -488,7 +495,7 @@ class BookmarkMapper extends QBMapper {
 		} else {
 			$filterExpression = call_user_func_array([$qb->expr(), 'orX'], $filterExpressions);
 		}
-		$qb->andHaving($filterExpression);
+		$qb->andWhere($filterExpression);
 	}
 
 	/**
