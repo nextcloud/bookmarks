@@ -397,12 +397,14 @@ class BookmarkMapper extends QBMapper {
 			// then we need another instance of the first recursive case, duplicated here as secondRecursive case
 			// to recurse into child folders of shared folders
 			// Note: This doesn't cover cases where a shared folder is inside a shared folder.
+			// The last step starts from every folder found so far, not only from the shared ones. UNION drops the rows it
+			// finds again; with UNION ALL a bookmark would be listed once more for each folder above it.
 			$withRecursiveQuery = 'WITH RECURSIVE folder_tree(item_id, parent_folder, type, idx, soft_deleted_at) AS ( '
 				. 'WITH RECURSIVE second_folder_tree(item_id, parent_folder, type, idx, soft_deleted_at) AS ('
 				. 'WITH RECURSIVE inner_folder_tree(item_id, parent_folder, type, idx, soft_deleted_at) AS ( '
 				. $baseCase->getSQL() . ' UNION ALL ' . $recursiveCase->getSQL() . ')'
 				. ' ' . $secondBaseCase->getSQL() . ' UNION ALL ' . $recursiveCaseShares->getSQL() . ')'
-				. ' ' . $thirdBaseCase->getSQL() . ' UNION ALL ' . $secondRecursiveCase->getSQL() . ')';
+				. ' ' . $thirdBaseCase->getSQL() . ' UNION ' . $secondRecursiveCase->getSQL() . ')';
 		}
 
 		// Now we need to concatenate the params of all these queries for downstream assembly of the greater query
@@ -469,18 +471,26 @@ class BookmarkMapper extends QBMapper {
 			return;
 		}
 
-		$tagsCol = $this->_getTagsColumn($qb);
 		$filterExpressions = [];
 		$otherColumns = ['b.url', 'b.title', 'b.description', 'b.text_content'];
 		foreach ($filters as $filter) {
 			$expr = [];
-			$expr[] = $qb->expr()->iLike($tagsCol, $qb->createPositionalParameter('%' . $this->db->escapeLikeParameter($filter) . '%'));
 			foreach ($otherColumns as $col) {
 				$expr[] = $qb->expr()->iLike(
 					$qb->createFunction($qb->getColumnName($col)),
 					$qb->createPositionalParameter('%' . $this->db->escapeLikeParameter(strtolower($filter)) . '%')
 				);
 			}
+			// The tags are looked up in a subquery, so that this can be a WHERE condition. As a HAVING condition on the
+			// aggregated tags it would only apply after all of the user's bookmarks have been sorted and grouped.
+			// They come last, because the database doesn't need to look them up if one of the columns above matches.
+			$tagQuery = $this->db->getQueryBuilder();
+			$tagQuery->automaticTablePrefix(false);
+			$tagQuery->select('ts.bookmark_id')
+				->from('*PREFIX*bookmarks_tags', 'ts')
+				->where($tagQuery->expr()->eq('ts.bookmark_id', 'b.id'))
+				->andWhere($tagQuery->expr()->iLike('ts.tag', $qb->createPositionalParameter('%' . $this->db->escapeLikeParameter($filter) . '%')));
+			$expr[] = $qb->createFunction('EXISTS(' . $tagQuery->getSQL() . ')');
 			$filterExpressions[] = call_user_func_array([$qb->expr(), 'orX'], $expr);
 		}
 		if ($connectWord === 'AND') {
@@ -488,7 +498,14 @@ class BookmarkMapper extends QBMapper {
 		} else {
 			$filterExpression = call_user_func_array([$qb->expr(), 'orX'], $filterExpressions);
 		}
-		$qb->andHaving($filterExpression);
+		if ($params->getDuplicated() || $params->getUntagged() || count($params->getTags()) > 0) {
+			// If one of these filters leaves few bookmarks, it is much faster to search only those, after the grouping. As a
+			// WHERE condition the search would come first and check all bookmarks. PostgreSQL could even go through the whole
+			// folder tree again for each match, to see if it is a duplicate.
+			$qb->andHaving($filterExpression);
+		} else {
+			$qb->andWhere($filterExpression);
+		}
 	}
 
 	/**

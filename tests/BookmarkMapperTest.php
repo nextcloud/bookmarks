@@ -10,6 +10,8 @@ use OCA\Bookmarks\Service\FolderService;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Db\Entity;
 use OCP\AppFramework\Db\MultipleObjectsReturnedException;
+use OCP\DB\QueryBuilder\IQueryBuilder;
+use OCP\IDBConnection;
 use OCP\IUserManager;
 use OCP\Share\IShare;
 
@@ -175,6 +177,38 @@ class BookmarkMapperTest extends TestCase {
 		);
 
 		return [$ownerId, $recipientId, $sharedFolder->getId(), $subFolder->getId()];
+	}
+
+	/**
+	 * The folder tree must list a bookmark once per folder it is in, no matter how deep the folder is or
+	 * whether it is reached through a share. The queries on top of the tree cope with more rows than that,
+	 * but each additional row makes them slower.
+	 *
+	 * @throws AlreadyExistsError
+	 * @throws UserLimitExceededError
+	 * @throws UrlParseError
+	 * @throws MultipleObjectsReturnedException
+	 */
+	public function testFolderTreeListsBookmarkOncePerFolder() {
+		[$ownerId, $recipientId, $sharedFolderId, $subFolderId] = $this->createSharedFolderWithSubfolder('tree');
+		$bookmark = $this->bookmarkMapper->insertOrUpdate(Db\Bookmark::fromArray([
+			'userId' => $ownerId,
+			'url' => 'https://example.org/in-two-folders',
+			'title' => 'In two folders',
+			'description' => '',
+		]));
+		$this->treeMapper->addToFolders(Db\TreeMapper::TYPE_BOOKMARK, $bookmark->getId(), [$sharedFolderId, $subFolderId]);
+
+		foreach ([$ownerId, $recipientId] as $userId) {
+			[$cte, $params, $paramTypes] = $this->bookmarkMapper->generateCTE($this->folderMapper->findRootFolder($userId)->getId(), false);
+			$result = \OCP\Server::get(IDBConnection::class)->executeQuery(
+				$cte . ' SELECT parent_folder FROM folder_tree WHERE item_id = ? AND type = ?',
+				[...$params, $bookmark->getId(), Db\TreeMapper::TYPE_BOOKMARK],
+				[...$paramTypes, IQueryBuilder::PARAM_INT, IQueryBuilder::PARAM_STR],
+			);
+			$this->assertEqualsCanonicalizing([$sharedFolderId, $subFolderId], array_map('intval', $result->fetchAll(\PDO::FETCH_COLUMN)));
+			$result->closeCursor();
+		}
 	}
 
 	/**
