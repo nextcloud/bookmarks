@@ -14,6 +14,7 @@ OC.L10N.register(
     "Search" : "Buscar",
     "Empty trash bin" : "Balerar la papelera",
     "_%n folder_::_%n folders_" : ["%n carpeta","%n carpetes"],
+    "Shared by {user}" : "Compartióse por {user}",
     "Rename folder" : "Renomar la carpeta",
     "Submit" : "Unviar",
     "Cancel" : "Encaboxar",

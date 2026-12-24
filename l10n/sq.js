@@ -11,6 +11,7 @@ OC.L10N.register(
     "New folder" : "Dosje e re",
     "Search" : "Kërko",
     "_%n folder_::_%n folders_" : ["%n dosje","%n dosje"],
+    "Shared by {user}" : "Ndarë nga {user}",
     "Rename folder" : "Riemërtoni dosjen",
     "Choose folder" : "Zgjidhni dosjen",
     "Submit" : "Dërgo",

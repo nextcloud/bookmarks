@@ -14,6 +14,7 @@ OC.L10N.register(
     "Search" : "Buscar",
     "_%n folder_::_%n folders_" : ["%n carpeta","%n carpetas","%n carpetas"],
     "Add a bookmark" : "Agregar un marcador",
+    "Shared by {user}" : "Compartido por {user} ",
     "Choose folder" : "Seleccioanr carpeta",
     "Submit" : "Enviar",
     "Cancel" : "Cancelar",
