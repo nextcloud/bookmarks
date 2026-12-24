@@ -68,7 +68,7 @@ If you can't run the suite, say so explicitly rather than claiming it passes. `p
 ## Conventions
 
 - Commits follow conventional-commit style with a scope, e.g. `fix(Activity/Provider): ...`, `feat(FolderService): ...`. Tag commits are `v16.2.1` shape.
-- The `master` branch is default; PRs target `main`. Don't push to either without being asked.
+- The `master` branch is default, and PRs target it. Don't push to it without being asked.
 - Don't hand-edit `l10n/*` — Transifex generates those (`fix(l10n): Update translations from Transifex` commits).
 - Don't edit `js/` — it's the webpack build output.
 - Authorization for HTTP endpoints goes through `Service\Authorizer`; permission checks live there, not scattered through controllers.
