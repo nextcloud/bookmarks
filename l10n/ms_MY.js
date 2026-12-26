@@ -10,6 +10,7 @@ OC.L10N.register(
     "New folder" : "Folder baharu",
     "Search" : "Search",
     "_%n folder_::_%n folders_" : ["%n folder"],
+    "Shared by {user}" : "Dikongsi oleh {user}",
     "Submit" : "Hantar",
     "Cancel" : "Batal",
     "Recent" : "Terkini",

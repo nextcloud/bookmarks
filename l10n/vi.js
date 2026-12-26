@@ -17,6 +17,7 @@ OC.L10N.register(
     "_%n folder_::_%n folders_" : ["%n thư mục"],
     "Add a bookmark" : "Thêm một bookmark",
     "Enter folder title" : "Nhập tiêu đề thư mục",
+    "Shared by {user}" : "Được chia sẻ bởi {user}",
     "Rename folder" : "Đổi tên thư mục",
     "Submit" : "Gửi đi",
     "Cancel" : "Hủy bỏ",
