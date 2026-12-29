@@ -498,6 +498,38 @@ class FolderControllerTest extends TestCase {
 	}
 
 	/**
+	 * Moving a bookmark is adding it to the new folder and hard-deleting it from the old one.
+	 * If the new folder still holds a trashed copy, that copy has to be restored,
+	 * otherwise the bookmark only remains in the trash bin after the move.
+	 *
+	 * @throws MultipleObjectsReturnedException
+	 */
+	public function testMoveBookmarkToFolderWithTrashedCopy(): void {
+		$this->setupBookmarks();
+		$this->authorizer->setUserId($this->userId);
+		$folder1Id = $this->folder1->getId();
+		$folder3Id = $this->folder3->getId();
+
+		// Move from folder1 to folder3, leaving a trashed copy in folder1
+		$output = $this->controller->addToFolder($folder3Id, $this->bookmark1Id);
+		$this->assertEquals('success', $output->getData()['status'], var_export($output->getData(), true));
+		$output = $this->controller->removeFromFolder($folder1Id, $this->bookmark1Id);
+		$this->assertEquals('success', $output->getData()['status'], var_export($output->getData(), true));
+		$this->assertTrue($this->treeMapper->isEntrySoftDeleted(TreeMapper::TYPE_BOOKMARK, $this->bookmark1Id, $folder1Id));
+
+		// Move back to folder1
+		$output = $this->controller->addToFolder($folder1Id, $this->bookmark1Id);
+		$this->assertEquals('success', $output->getData()['status'], var_export($output->getData(), true));
+		$output = $this->controller->removeFromFolder($folder3Id, $this->bookmark1Id, true);
+		$this->assertEquals('success', $output->getData()['status'], var_export($output->getData(), true));
+
+		$parents = array_map(static fn (Folder $folder) => $folder->getId(), $this->treeMapper->findParentsOf(TreeMapper::TYPE_BOOKMARK, $this->bookmark1Id));
+		$this->assertEquals([$folder1Id], $parents);
+		$children = array_map(static fn (Bookmark $bookmark) => $bookmark->getId(), $this->treeMapper->findChildren(TreeMapper::TYPE_BOOKMARK, $folder1Id, false));
+		$this->assertContains($this->bookmark1Id, $children);
+	}
+
+	/**
 	 * @throws AlreadyExistsError
 	 * @throws UrlParseError
 	 * @throws UserLimitExceededError
