@@ -26,6 +26,7 @@ use OCP\Files\NotPermittedException;
 use OCP\Http\Client\IClient;
 use OCP\Http\Client\IClientService;
 use OCP\Http\Client\IResponse;
+use OCP\Http\Client\LocalServerException;
 use OCP\IConfig;
 use OCP\IL10N;
 use OCP\Lock\LockedException;
@@ -103,6 +104,14 @@ class CrawlService {
 		} catch (Exception $e) {
 			// An aborted oversized download still means the resource is there, we just won't archive it
 			$available = $tooLarge && $status !== 404;
+			if ($this->isBlockedLocalAddress($e)) {
+				// Nextcloud refused to connect, so we can't tell whether the link is broken: don't report it as such
+				$this->logger->debug($e->getMessage());
+				$bookmark->markPreviewCreated();
+				$bookmark->setAvailable(true);
+				$this->bookmarkMapper->update($bookmark);
+				return;
+			}
 			if (!$tooLarge) {
 				$this->logger->warning($e->getMessage());
 			}
@@ -120,6 +129,14 @@ class CrawlService {
 		$bookmark->markPreviewCreated();
 		$bookmark->setAvailable($available);
 		$this->bookmarkMapper->update($bookmark);
+	}
+
+	/**
+	 * Nextcloud also throws LocalServerException when a host has no DNS record. Those links are
+	 * in fact broken, and only the message tells the two cases apart.
+	 */
+	private function isBlockedLocalAddress(Exception $e): bool {
+		return $e instanceof LocalServerException && str_contains($e->getMessage(), 'violates local access rules');
 	}
 
 	private function archiveContent(Bookmark $bookmark, IResponse $resp): void {
