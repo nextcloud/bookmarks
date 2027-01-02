@@ -22,7 +22,7 @@ export default {
 		NcModal,
 	},
 	props: {
-		value: {
+		modelValue: {
 			type: Number,
 			default: -1,
 		},
@@ -31,6 +31,7 @@ export default {
 			default: true,
 		},
 	},
+	emits: ['close', 'update:modelValue'],
 	computed: {
 		allFolders() {
 			return this.$store.state.folders
@@ -39,12 +40,10 @@ export default {
 	created() {},
 	methods: {
 		onSelect(folderId) {
-			this.$root.$emit('select', folderId)
-			this.$emit('input', folderId)
+			this.$emit('update:modelValue', folderId)
 			this.$emit('close')
 		},
 		onClose() {
-			this.$root.$emit('close')
 			this.$emit('close')
 		},
 	},

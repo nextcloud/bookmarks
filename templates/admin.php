@@ -1,4 +1,4 @@
 <?php
 script('bookmarks', 'bookmarks-admin');
 ?>
-<div id="bookmarks" class="section"></div>
+<div id="bookmarks"></div>

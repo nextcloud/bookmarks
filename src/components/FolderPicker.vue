@@ -62,6 +62,7 @@ export default {
 			default: () => true,
 		},
 	},
+	emits: ['submit'],
 	data() {
 		return {
 			selectedFolderId: -1,

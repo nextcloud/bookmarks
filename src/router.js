@@ -4,46 +4,16 @@
  * This file is licensed under the Affero General Public License version 3 or later. See the COPYING file.
  */
 
-import Vue from 'vue'
-import Router from 'vue-router'
+import { createRouter, createWebHistory } from 'vue-router'
 import { generateUrl } from '@nextcloud/router'
+import { privateRoutes, publicRoutes } from './routes.js'
 
 const ViewPrivate = () => import(/* webpackPreload: true */ './components/ViewPrivate.vue')
 const ViewPublic = () => import(/* webpackPreload: true */'./components/ViewPublic.vue')
 const ViewBookmarklet = () => import(/* webpackPreload: true */'./components/ViewBookmarklet.vue')
 
-Vue.use(Router)
-
-export const privateRoutes = {
-	HOME: 'home',
-	RECENT: 'recent',
-	FREQUENT: 'frequent',
-	SEARCH: 'search',
-	FOLDER: 'folder',
-	BOOKMARK: 'bookmark',
-	TAGS: 'tags',
-	UNTAGGED: 'untagged',
-	UNAVAILABLE: 'UNAVAILABLE',
-	ARCHIVED: 'ARCHIVED',
-	BOOKMARKLET: 'bookmarklet',
-	SHARED_FOLDERS: 'SHARED_FOLDERS',
-	DUPLICATED: 'DUPLICATED',
-	TRASHBIN: 'TRASHBIN',
-}
-
-export const publicRoutes = {
-	HOME: 'public.home',
-	RECENT: 'public.recent',
-	SEARCH: 'public.search',
-	FOLDER: 'public.folder',
-	TAGS: 'public.tags',
-	UNTAGGED: 'public.untagged',
-	BOOKMARKLET: 'bookmarklet',
-}
-
-export default new Router({
-	mode: 'history',
-	base: generateUrl('/apps/bookmarks'),
+export default createRouter({
+	history: createWebHistory(generateUrl('/apps/bookmarks')),
 	linkActiveClass: 'active',
 	routes: [
 		{

@@ -5,7 +5,7 @@
   -->
 
 <template>
-	<NcAppContentList :show-details="showDetails" @update:show-details="$emit('update:show-details', $event)">
+	<NcAppContentList :show-details="showDetails" @update:show-details="$emit('update:showDetails', $event)">
 		<TreeFolder v-for="folder in rootFolder.children"
 			:key="folder.id"
 			:folder="folder"
@@ -16,7 +16,7 @@
 <script>
 import { NcAppContentList } from '@nextcloud/vue'
 import TreeFolder from './TreeFolder.vue'
-import { privateRoutes } from '../router.js'
+import { privateRoutes } from '../routes.js'
 import { actions } from '../store/index.js'
 
 export default {
@@ -31,6 +31,7 @@ export default {
 			required: true,
 		},
 	},
+	emits: ['update:showDetails'],
 	computed: {
 		rootFolder() {
 			return this.$store.getters.getFolder(-1)[0]
@@ -42,7 +43,7 @@ export default {
 			if (this.$store.state.sidebar && this.$store.state.sidebar.type === 'folder') {
 				this.$store.dispatch(actions.OPEN_FOLDER_DETAILS, folder)
 			}
-			this.$emit('update:show-details', true)
+			this.$emit('update:showDetails', true)
 		},
 	},
 }

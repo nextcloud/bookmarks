@@ -20,9 +20,7 @@
 					@click.stop="folder.children.length && (childrenShown = false)" />
 				{{ folder.title }}
 			</h3>
-			<NcCounterBubble v-if="typeof bookmarksCount !== 'undefined'">
-				{{ bookmarksCount | largeNumbers }}
-			</NcCounterBubble>
+			<NcCounterBubble v-if="typeof bookmarksCount !== 'undefined'" :count="bookmarksCount" />
 		</div>
 		<div v-if="showChildren && childrenShown" class="treefolder__children">
 			<TreeFolder v-for="f in folder.children"
@@ -36,15 +34,10 @@
 <script>
 import { NcCounterBubble } from '@nextcloud/vue'
 import { FolderIcon, FolderOpenIcon } from './Icons.js'
-import { privateRoutes } from '../router.js'
+import { privateRoutes } from '../routes.js'
 export default {
 	name: 'TreeFolder',
 	components: { FolderIcon, FolderOpenIcon, NcCounterBubble },
-	filters: {
-		largeNumbers(num) {
-			return num >= 1000 ? (Math.round(num / 100) / 10) + 'K' : num
-		},
-	},
 	props: {
 		folder: {
 			type: Object,
@@ -55,6 +48,7 @@ export default {
 			default: true,
 		},
 	},
+	emits: ['select'],
 	data() {
 		return {
 			childrenShown: false,
@@ -62,7 +56,7 @@ export default {
 	},
 	computed: {
 		active() {
-			return this.$route.params.folder === this.folder.id
+			return Number(this.$route.params.folder) === this.folder.id
 		},
 		bookmarksCount() {
 			return this.$store.state.countsByFolder[this.folder.id]
@@ -70,9 +64,10 @@ export default {
 	},
 	watch: {
 		'$route'() {
+			const folderId = Number(this.$route.params.folder)
 			if (this.$route.name === privateRoutes.FOLDER
-					&& (this.$route.params.folder === this.folder.id
-							|| this.folder.children.find(f => f.id === this.$route.params.folder)) && this.folder.children.length
+					&& (folderId === this.folder.id
+							|| this.folder.children.find(f => f.id === folderId)) && this.folder.children.length
 			) {
 				this.childrenShown = true
 			}

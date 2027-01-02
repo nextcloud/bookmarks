@@ -5,7 +5,7 @@
  */
 
 export default {
-	bind(el, binding) {
+	beforeMount(el, binding) {
 		const allowDrop = binding.value.allow
 		const drop = binding.value.drop
 		let dropTargetEntered = 0

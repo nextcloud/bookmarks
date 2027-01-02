@@ -64,14 +64,10 @@
 			<template v-if="$route.name === routes.FOLDER || $route.name === routes.HOME">
 				<!-- FOLDER VIEW WITH CUSTOM SORTING -->
 				<template v-if="sortOrder === 'index' && children.length">
-					<template v-for="item in children">
-						<Folder v-if="item.type === 'folder' && getFolder(item.id)"
-							:key="'customsort' + item.type + item.id"
-							:folder="getFolder(item.id)" />
-						<Bookmark v-if="item.type === 'bookmark' && getBookmark(item.id)"
-							:key="'nosort' + item.type + item.id"
-							:bookmark="getBookmark(item.id)" />
-					</template>
+					<component :is="item.component"
+						v-for="item in customSortedItems"
+						:key="item.key"
+						v-bind="item.props" />
 				</template>
 				<!-- FOLDER VIEW WITH NORMAL SORTING -->
 				<template v-else-if="subFolders.length !== 0 || bookmarks.length !== 0">
@@ -126,7 +122,7 @@ import { actions, mutations } from '../store/index.js'
 import NoBookmarks from './NoBookmarks.vue'
 import FirstRun from './FirstRun.vue'
 import VirtualScroll from './VirtualScroll.vue'
-import { privateRoutes } from '../router.js'
+import { privateRoutes } from '../routes.js'
 import { MagnifyIcon } from './Icons.js'
 
 export default {
@@ -164,6 +160,16 @@ export default {
 			if (!folderId) return []
 			return this.$store.getters.getFolderChildren(folderId)
 		},
+		customSortedItems() {
+			return this.children.flatMap(({ type, id }) => {
+				if (type === 'folder') {
+					const folder = this.$store.getters.getFolder(id)[0]
+					return folder ? [{ key: type + id, component: 'Folder', props: { folder } }] : []
+				}
+				const bookmark = this.$store.getters.getBookmark(id)
+				return bookmark ? [{ key: type + id, component: 'Bookmark', props: { bookmark } }] : []
+			})
+		},
 		subFolders() {
 			if (this.$route.name === this.routes.SHARED_FOLDERS) {
 				// Show shared folders
@@ -173,7 +179,7 @@ export default {
 			}
 			if (this.$route.name === this.routes.TRASHBIN) {
 				// Show deleted folders
-				return this.$store.state.deletedFolders
+				return this.$store.state.deletedFolders ?? []
 			}
 			if (this.$route.name === this.routes.SEARCH) {
 				// Search folders
@@ -219,12 +225,6 @@ export default {
 				return
 			}
 			this.$store.dispatch(actions.FETCH_PAGE)
-		},
-		getFolder(id) {
-			return this.$store.getters.getFolder(id)[0]
-		},
-		getBookmark(id) {
-			return this.$store.getters.getBookmark(id)
 		},
 		onSearchGlobally() {
 			this.$router.push({ name: this.routes.SEARCH, params: { search: this.$route.params.search, folder: '-1' } })

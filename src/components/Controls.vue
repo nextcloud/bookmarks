@@ -41,16 +41,17 @@
 			<template v-if="$route.name === routes.TAGS">
 				<TagIcon :size="20" />
 				<NcSelect class="controls__tags"
-					:value="tags"
+					:model-value="tags"
 					:auto-limit="false"
 					:limit="7"
 					:options="allTags"
 					:multiple="true"
+					:aria-label-combobox="t('bookmarks', 'Select one or more tags')"
 					:placeholder="t('bookmarks', 'Select one or more tags')"
-					@input="onTagsChange" />
+					@update:model-value="onTagsChange" />
 			</template>
 			<NcActions v-if="!isPublic && !isTrashbin"
-				v-tooltip="t('bookmarks', 'New')"
+				:title="t('bookmarks', 'New')"
 				:name="t('bookmarks', 'New')">
 				<template #icon>
 					<PlusIcon :size="20" />
@@ -85,7 +86,7 @@
 					</NcActionButton>
 				</NcActions>
 			</div>
-			<NcActions v-tooltip="sortingOptions[sorting].description">
+			<NcActions :title="sortingOptions[sorting].description">
 				<template #icon>
 					<component :is="sortingOptions[sorting].icon" :fill-color="colorMainText" />
 				</template>
@@ -115,12 +116,14 @@
 				</NcActionButton>
 			</NcActions>
 			<NcTextField v-if="!isTrashbin"
-				:value.sync="search"
+				v-model="search"
 				:label="t('bookmarks','Search')"
 				:placeholder="t('bookmarks','Search')"
 				class="inline-search"
-				@update:value="onSearch($event)">
-				<MagnifyIcon :size="20" />
+				@update:model-value="onSearch($event)">
+				<template #icon>
+					<MagnifyIcon :size="20" />
+				</template>
 			</NcTextField>
 			<template v-if="isTrashbinRoot">
 				<NcButton @click="onEmptyTrashbin">
@@ -213,7 +216,7 @@ export default {
 			return this.$store.getters.getPermissionsForFolder(folder.id)
 		},
 		allTags() {
-			return this.$store.state.tags.map(tag => tag.name)
+			return this.$store.state.tags?.map(tag => tag.name) ?? []
 		},
 		tags() {
 			const tags = this.$route.params.tags

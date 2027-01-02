@@ -1,6 +1,6 @@
 module.exports = {
 	extends: [
-		'@nextcloud',
+		'@nextcloud/eslint-config/vue3',
 	],
 	globals: {
 		__webpack_public_path__: true,

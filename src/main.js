@@ -3,35 +3,31 @@
  *
  * This file is licensed under the Affero General Public License version 3 or later. See the COPYING file.
  */
-import Vue from 'vue'
-import { Store } from 'vuex'
-import { Tooltip } from '@nextcloud/vue'
+import { createApp } from 'vue'
+import { createStore } from 'vuex'
 import App from './App.vue'
 import router from './router.js'
-import store from './store/index.js'
+import storeOptions from './store/index.js'
 import AppGlobal from './mixins/AppGlobal.js'
 import DropTarget from './directives/drop-target.js'
 import { subscribe } from '@nextcloud/event-bus'
 import { generateFilePath, generateUrl } from '@nextcloud/router'
 
-Vue.mixin(AppGlobal)
-Vue.directive('tooltip', Tooltip)
-Vue.directive('drop-target', DropTarget)
+const store = createStore(storeOptions)
 
-const BookmarksApp = (global.Bookmarks = new Vue({
-	el: '#content',
-	store: new Store(store),
-	router,
-	created() {
-		subscribe('nextcloud:unified-search.search', ({ query }) => {
-			this.$router.push({ name: this.routes.SEARCH, params: { search: query } })
-		})
-		subscribe('nextcloud:unified-search.reset', () => {
-			this.$router.push({ name: this.routes.HOME })
-		})
-	},
-	render: h => h(App),
-}))
+subscribe('nextcloud:unified-search.search', ({ query }) => {
+	router.push({ name: store.getters.getRoutes().SEARCH, params: { folder: -1, search: query } })
+})
+subscribe('nextcloud:unified-search.reset', () => {
+	router.push({ name: store.getters.getRoutes().HOME })
+})
+
+const BookmarksApp = (global.Bookmarks = createApp(App)
+	.use(store)
+	.use(router)
+	.mixin(AppGlobal)
+	.directive('drop-target', DropTarget)
+	.mount('#content'))
 
 if ('serviceWorker' in navigator) {
 	navigator.serviceWorker.register(generateUrl('/apps/bookmarks/service-worker.js', {}, {

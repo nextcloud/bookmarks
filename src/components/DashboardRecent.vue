@@ -7,7 +7,7 @@
 <template>
 	<NcDashboardWidget :items="items"
 		:loading="loading"
-		:show-more-text="t('bookmarks', 'Bookmarks')"
+		:show-more-label="t('bookmarks', 'Bookmarks')"
 		:show-more-url="moreUrl"
 		:empty-content-message="t('bookmarks', 'No bookmarks found')" />
 </template>

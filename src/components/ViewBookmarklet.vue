@@ -23,14 +23,14 @@
 				</label>
 				<label><figure class="icon-tag" /> {{ t('bookmarks', 'Tags') }}
 					<NcSelect class="sidebar__tags"
-						:value="bookmark.tags"
+						:model-value="bookmark.tags"
 						:auto-limit="false"
 						:limit="7"
 						:options="allTags"
 						:multiple="true"
 						:taggable="true"
-						@input="onTagsChange"
-						@tag="onAddTag" />
+						:aria-label-combobox="t('bookmarks', 'Tags')"
+						@update:model-value="onTagsChange" />
 				</label>
 				<label><figure class="icon-folder" /> {{ t('bookmarks', 'Folder') }}
 					<input :value="folderTitle"
@@ -42,7 +42,7 @@
 				</label>
 				<label>{{ t('bookmarks', 'Notes') }}</label>
 				<div class="bookmarklet__notes"
-					contenteditable
+					contenteditable="true"
 					@input="onNotesChange">
 					{{ description }}
 				</div>
@@ -99,7 +99,7 @@ export default {
 	},
 	computed: {
 		allTags() {
-			return this.$store.state.tags.map(tag => tag.name)
+			return this.$store.state.tags?.map(tag => tag.name) ?? []
 		},
 		folders() {
 			return this.$store.state.folders
@@ -139,9 +139,6 @@ export default {
 		},
 		onTagsChange(tags) {
 			this.bookmark.tags = tags
-		},
-		onAddTag(tag) {
-			this.bookmark.tags.push(tag)
 		},
 		async findBookmark(url) {
 			const bookmark = await this.$store.dispatch(actions.FIND_BOOKMARK, url)

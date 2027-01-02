@@ -8,7 +8,7 @@
 	<NcContent app-name="bookmarks">
 		<NcAppContent>
 			<Controls />
-			<BookmarksList :loading="!!loading.bookmarks" :bookmarks="bookmarks" />
+			<BookmarksList />
 		</NcAppContent>
 		<BookmarkContent />
 	</NcContent>
@@ -36,17 +36,11 @@ export default {
 		}
 	},
 	computed: {
-		bookmarks() {
-			return this.$store.state.bookmarks
-		},
 		folders() {
 			return this.$store.state.folders
 		},
 		tags() {
 			return this.$store.state.tags
-		},
-		loading() {
-			return this.$store.state.loading
 		},
 	},
 
@@ -98,7 +92,7 @@ export default {
 		},
 
 		onSearch(search) {
-			this.$router.push({ name: this.routes.SEARCH, params: { search } })
+			this.$router.push({ name: this.routes.SEARCH, params: { folder: -1, search } })
 		},
 
 		onResetSearch() {

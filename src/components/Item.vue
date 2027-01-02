@@ -23,7 +23,7 @@
 				@click="onClick"
 				@contextmenu="onRightClick">
 				<div v-if="editable && selectable" ref="checkbox" class="item__checkbox">
-					<input :checked="selected" class="checkbox" type="checkbox"><label v-tooltip="selectLabel"
+					<input :checked="selected" class="checkbox" type="checkbox"><label :title="selectLabel"
 						:aria-label="selectLabel"
 						@click="$event.preventDefault(); $event.stopImmediatePropagation(); $emit('select');" />
 				</div>
@@ -43,7 +43,7 @@
 					ref="actions"
 					class="item__NcActions"
 					@click="$event.preventDefault(); $event.stopPropagation()">
-					<NcActions ref="actions">
+					<NcActions>
 						<slot name="actions" />
 					</NcActions>
 				</div>
@@ -65,7 +65,7 @@
 				</NcActionButton>
 			</NcActions>
 			<NcActions>
-				<NcActionButton @click="$emit('rename-cancel')">
+				<NcActionButton @click="$emit('renameCancel')">
 					<template #icon>
 						<CloseIcon :size="20" />
 					</template>
@@ -76,10 +76,11 @@
 	</div>
 </template>
 <script>
-import Vue from 'vue'
+import { createApp } from 'vue'
 import { NcActions, NcActionButton } from '@nextcloud/vue'
 import TagLine from './TagLine.vue'
 import DragImage from './DragImage.vue'
+import AppGlobal from '../mixins/AppGlobal.js'
 import { mutations } from '../store/index.js'
 import { CheckIcon, CloseIcon } from './Icons.js'
 
@@ -146,6 +147,7 @@ export default {
 			default: undefined,
 		},
 	},
+	emits: ['click', 'drop', 'rename', 'renameCancel', 'select'],
 	data() {
 		return {
 			newTitle: this.title,
@@ -159,7 +161,7 @@ export default {
 	watch: {
 		async renaming() {
 			if (this.renaming) {
-				await Vue.nextTick()
+				await this.$nextTick()
 				this.$refs.input.focus()
 			}
 		},
@@ -170,7 +172,7 @@ export default {
 		}
 	},
 	methods: {
-		async onRenameSubmit(event) {
+		async onRenameSubmit() {
 			this.$emit('rename', this.newTitle)
 		},
 		onClick(e) {
@@ -187,11 +189,7 @@ export default {
 		onRightClick(e) {
 			if (this.$refs.actions) {
 				e.preventDefault()
-				if (this.$refs.actions.openMenu) {
-					this.$refs.actions.openMenu()
-				} else if (this.$refs.actions.querySelector) {
-					this.$refs.actions.querySelector('button').click()
-				}
+				this.$refs.actions.querySelector('button').click()
 			}
 		},
 		async onDragStart(e) {
@@ -209,10 +207,9 @@ export default {
 			}
 			// Build the drag image
 			const element = document.createElement('div')
-			const placeholder = element.appendChild(document.createElement('div'))
 			document.body.appendChild(element)
-			const vueInstance = new Vue({ el: placeholder, store: this.$store, render: (h) => h(DragImage) })
-			await vueInstance.$nextTick()
+			const dragImage = createApp(DragImage).use(this.$store).mixin(AppGlobal)
+			dragImage.mount(element)
 
 			// set drag data and drag image
 			e.dataTransfer.clearData()
@@ -221,6 +218,7 @@ export default {
 
 			// dispose of drag image element, as the browser only takes a visual snapshot once
 			await new Promise(resolve => setTimeout(resolve, 0))
+			dragImage.unmount()
 			document.body.removeChild(element)
 		},
 	},

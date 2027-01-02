@@ -232,7 +232,7 @@ export default {
 			this.$store.dispatch(actions.SAVE_FOLDER, this.folder.id)
 			this.renaming = false
 		},
-		clickSelect(e) {
+		clickSelect() {
 			if (this.isTrashbin) {
 				return
 			}
