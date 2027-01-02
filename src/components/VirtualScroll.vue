@@ -4,9 +4,25 @@
   - This file is licensed under the Affero General Public License version 3 or later. See the COPYING file.
   -->
 <script>
+import { Fragment, h } from 'vue'
+
 const GRID_ITEM_HEIGHT = 198 + 2 + 10
 const GRID_ITEM_WIDTH = 248 + 2 + 10
 const LIST_ITEM_HEIGHT = 45 + 1
+
+/**
+ * Collect the components of a slot, also those inside of v-for and v-if blocks
+ *
+ * @param {Array} vnodes The content of the slot
+ */
+function getComponents(vnodes) {
+	return vnodes.flatMap((vnode) => {
+		if (vnode.type === Fragment) {
+			return getComponents(vnode.children)
+		}
+		return typeof vnode.type === 'object' ? [vnode] : []
+	})
+}
 
 export default {
 	name: 'VirtualScroll',
@@ -16,8 +32,10 @@ export default {
 			required: true,
 		},
 	},
+	emits: ['loadMore'],
 	data() {
 		return {
+			isMounted: false,
 			viewport: { width: 0, height: 0 },
 			itemHeight: 0,
 			itemWidth: 0,
@@ -69,14 +87,19 @@ export default {
 			})
 		},
 	},
+	created() {
+		// Set by render(), so it must not be reactive
+		this.itemCount = 0
+	},
 	mounted() {
 		this.$nextTick(() => {
 			this.onViewModeChange()
+			this.isMounted = true
 			this.onScroll()
 		})
 		window.addEventListener('resize', this.onScroll)
 	},
-	destroyed() {
+	unmounted() {
 		window.removeEventListener('resize', this.onScroll)
 	},
 	methods: {
@@ -106,31 +129,27 @@ export default {
 			this.startIndex
 				= Math.floor(scrollTop / this.itemHeight)
 				* Math.floor(this.viewport.width / this.itemWidth)
-			const childComponents = this.$slots.default.filter(
-				(child) => !!child.componentOptions,
-			)
 			if (
 				scrollTop + this.viewport.height
-				>= Math.ceil(childComponents.length / this.itemWidth)
+				>= Math.ceil(this.itemCount / this.itemWidth)
 					* this.itemHeight
 					- 100
 			) {
 				if (!this.fetching) {
-					this.$emit('load-more')
+					this.$emit('loadMore')
 				}
 			}
 		},
 	},
-	render(h) {
-		if (!this.$slots.default || !this.$el) {
+	render() {
+		if (!this.$slots.default || !this.isMounted) {
 			return h('div', {
 				class: 'virtual-scroll',
 			})
 		}
 
-		const childComponents = this.$slots.default.filter(
-			(child) => !!child.componentOptions,
-		)
+		const childComponents = getComponents(this.$slots.default())
+		this.itemCount = childComponents.length
 
 		const endIndex = Math.min(
 			this.startIndex + this.visibleItems,
@@ -145,7 +164,7 @@ export default {
 			'div',
 			{
 				class: 'virtual-scroll',
-				on: { scroll: () => this.onScroll() },
+				onScroll: () => this.onScroll(),
 			},
 			[
 				h(

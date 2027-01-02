@@ -14,8 +14,7 @@
 </template>
 
 <script>
-// eslint-disable-next-line
-import { NcSearch } from '@nextcloud/vue/dist/Components/NcRichText.js'
+import { NcSearch } from '@nextcloud/vue/components/NcRichText'
 import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'
 
@@ -24,6 +23,7 @@ export default {
 	components: {
 		NcSearch,
 	},
+	emits: ['cancel', 'submit'],
 	mounted() {
 		setTimeout(() => {
 			this.$refs.picker?.focus()

@@ -1,5 +1,5 @@
 <template>
-	<NcModal v-if="showNcModal" :can-close="false">
+	<NcModal v-if="showNcModal" no-close>
 		<div class="loading icon-loading">
 			<h3>{{ title }}</h3>
 		</div>
@@ -7,7 +7,7 @@
 </template>
 <script>
 import { NcModal } from '@nextcloud/vue'
-import { privateRoutes } from '../router.js'
+import { privateRoutes } from '../routes.js'
 
 export default {
 	name: 'LoadingModal',

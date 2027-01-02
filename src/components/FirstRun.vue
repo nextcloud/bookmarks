@@ -43,7 +43,7 @@
 <script>
 import { NcEmptyContent, NcButton, NcLoadingIcon } from '@nextcloud/vue'
 import { actions, mutations } from '../store/index.js'
-import { privateRoutes } from '../router.js'
+import { privateRoutes } from '../routes.js'
 import { SyncIcon, PlusIcon, UploadIcon, StarShootingIcon } from './Icons.js'
 
 export default {

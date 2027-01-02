@@ -17,15 +17,13 @@
 		@submit-name="onEditTitleSubmit"
 		@dismiss-editing="onEditTitleCancel"
 		@close="onClose">
-		<template v-if="!editingTitle" slot="secondary-actions">
-			<NcActionButton @click="onEditTitle">
+		<template #secondary-actions>
+			<NcActionButton v-if="!editingTitle" @click="onEditTitle">
 				<template #icon>
 					<PencilIcon :size="20" />
 				</template>
 			</NcActionButton>
-		</template>
-		<template v-if="editingTitle" slot="secondary-actions">
-			<NcActionButton @click="onEditTitleCancel">
+			<NcActionButton v-else @click="onEditTitleCancel">
 				<template #icon>
 					<CloseIcon :size="20" />
 				</template>
@@ -81,7 +79,7 @@
 					<div class="folders">
 						<span v-for="folderId in bookmark.folders"
 							:key="folderId"
-							v-tooltip="getFolderPath(folderId)"
+							:title="getFolderPath(folderId)"
 							class="folders__folder"
 							@click="onOpenFolder(folderId)">
 							<FolderIcon :size="20" />
@@ -99,19 +97,18 @@
 						:aria-label="t('bookmarks', 'Tags')"
 						:title="t('bookmarks', 'Tags')" />
 					<NcSelect class="tags"
-						:value="tags"
+						:model-value="tags"
 						:auto-limit="false"
 						:limit="7"
 						:options="allTags"
 						:multiple="true"
 						:taggable="true"
-						open-direction="below"
+						:aria-label-combobox="t('bookmarks', 'Tags')"
 						:placeholder="
 							t('bookmarks', 'Select tags and create new ones')
 						"
 						:disabled="!isEditable"
-						@input="onTagsChange"
-						@tag="onAddTag" />
+						@update:model-value="onTagsChange" />
 				</div>
 				<div class="details__line">
 					<PencilBoxIcon :size="20"
@@ -119,7 +116,7 @@
 						:fill-color="colorMainText"
 						:aria-label="t('bookmarks', 'Notes')"
 						:title="t('bookmarks', 'Notes')" />
-					<NcRichContenteditable :value.sync="bookmark.description"
+					<NcRichContenteditable v-model="bookmark.description"
 						:contenteditable="isEditable"
 						:auto-complete="() => {}"
 						:placeholder="
@@ -127,7 +124,7 @@
 						"
 						:multiline="true"
 						class="notes"
-						@update:value="onNotesChange" />
+						@update:model-value="onNotesChange" />
 				</div>
 				<div v-if="archivedFile" class="details__line">
 					<FileDocumentIcon :size="20"
@@ -135,13 +132,13 @@
 						role="figure"
 						:aria-label="t('bookmarks', 'Archived file')"
 						:title="t('bookmarks', 'Archived file')" />
-					<NcButton type="primary" @click="openViewer">
+					<NcButton variant="primary" @click="openViewer">
 						<template #icon>
 							<FileDocumentIcon :size="20"
 								:fill-color="colorPrimaryText" />
 						</template>{{ t('bookmarks', 'Open file') }}
 					</NcButton>
-					<NcButton :href="archivedFileUrl" target="_blank" type="secondary">
+					<NcButton :href="archivedFileUrl" target="_blank" variant="secondary">
 						<template #icon>
 							<DownloadIcon :size="18"
 								:fill-color="colorMainText" />
@@ -256,7 +253,7 @@ export default {
 			return this.bookmark.tags
 		},
 		allTags() {
-			return this.$store.state.tags.map((tag) => tag.name)
+			return this.$store.state.tags?.map((tag) => tag.name) ?? []
 		},
 		isOwner() {
 			const currentUser = getCurrentUser()
@@ -292,15 +289,11 @@ export default {
 			this.editingTitle = false
 			this.editingTarget = false
 		},
-		onNotesChange(e) {
+		onNotesChange() {
 			this.scheduleSave()
 		},
 		onTagsChange(tags) {
 			this.bookmark.tags = tags
-			this.scheduleSave()
-		},
-		onAddTag(tag) {
-			this.bookmark.tags.push(tag)
 			this.scheduleSave()
 		},
 		onEditTitle() {
@@ -410,6 +403,10 @@ export default {
 
 .sidebar .details__line .notes {
 	flex-grow: 1;
+}
+
+.sidebar .details__line .tags {
+	margin-inline-end: 10px !important;
 }
 
 .sidebar .details__url {

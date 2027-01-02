@@ -7,9 +7,9 @@
 <template>
 	<NcContent app-name="bookmarks">
 		<Navigation />
-		<NcAppContent :show-details.sync="showDetails">
+		<NcAppContent v-model:show-details="showDetails">
 			<template v-if="showFolderOverview" #list>
-				<FolderOverview :show-details.sync="showDetails" />
+				<FolderOverview v-model:show-details="showDetails" />
 			</template>
 			<template #default>
 				<Controls />
@@ -37,7 +37,7 @@ import SidebarBookmark from './SidebarBookmark.vue'
 import SidebarFolder from './SidebarFolder.vue'
 import MoveDialog from './MoveDialog.vue'
 import CopyDialog from './CopyDialog.vue'
-import { privateRoutes } from '../router.js'
+import { privateRoutes } from '../routes.js'
 import { actions, mutations } from '../store/index.js'
 import LoadingModal from './LoadingModal.vue'
 import BookmarkContent from './BookmarkContent.vue'
@@ -227,6 +227,9 @@ export default {
 				})
 				break
 			case privateRoutes.TAGS:
+				if (!route.params.tags) {
+					break
+				}
 				this.$store.dispatch(
 					actions.FILTER_BY_TAGS,
 					route.params.tags.split(','),
@@ -276,7 +279,7 @@ export default {
 		onSearch(search) {
 			this.$router.push({
 				name: privateRoutes.SEARCH,
-				params: { search },
+				params: { folder: -1, search },
 			})
 		},
 

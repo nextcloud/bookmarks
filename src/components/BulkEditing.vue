@@ -26,13 +26,13 @@
 				{{ t('bookmarks', 'Add to folders') }}
 			</NcActionButton>
 			<NcActionInput v-if="!selectedFolders.length"
-				:value="selectionTags"
+				:model-value="selectionTags"
 				type="multiselect"
 				:options="allTags"
 				:multiple="true"
 				:taggable="true"
-				@tag="onBulkTag([...selectionTags, $event])"
-				@input="onBulkTag">
+				:aria-label-combobox="t('bookmarks', 'Edit tags of selection')"
+				@update:model-value="onBulkTag">
 				<template #icon>
 					<TagIcon :size="20" />
 				</template>
@@ -78,7 +78,7 @@ export default {
 	},
 	computed: {
 		allTags() {
-			return this.$store.state.tags.map(tag => tag.name)
+			return this.$store.state.tags?.map(tag => tag.name) ?? []
 		},
 		selectedFolders() {
 			return this.$store.state.selection.folders
@@ -111,8 +111,10 @@ export default {
 		},
 	},
 	watch: {
-		selectedBookmarks(bookmarks) {
-			this.updateSelectionTags()
+		selectedBookmarks: {
+			handler: 'updateSelectionTags',
+			// Bookmarks are added to the selection in place
+			deep: 1,
 		},
 	},
 	methods: {

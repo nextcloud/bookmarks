@@ -4,7 +4,6 @@
  * This file is licensed under the Affero General Public License version 3 or later. See the COPYING file.
  */
 
-import Vue from 'vue'
 import axios from '@nextcloud/axios'
 
 export const mutations = {
@@ -79,7 +78,7 @@ export default {
 		state.notification = msg
 	},
 	[mutations.SET_SETTING](state, { key, value }) {
-		Vue.set(state.settings, key, value)
+		state.settings[key] = value
 	},
 	[mutations.SET_FOLDERS](state, folders) {
 		state.folders = sortFolders(folders)
@@ -121,25 +120,17 @@ export default {
 	},
 	[mutations.RENAME_TAG](state, { oldName, newName }) {
 		state.bookmarks.forEach((bookmark) => {
-			Vue.set(
-				bookmark,
-				'tags',
-				bookmark.tags.map((tag) => {
-					if (tag === oldName) return newName
-					return tag
-				}),
-			)
+			bookmark.tags = bookmark.tags.map((tag) => {
+				if (tag === oldName) return newName
+				return tag
+			})
 		})
 	},
 	[mutations.REMOVE_TAG](state, oldTag) {
 		state.bookmarks.forEach((bookmark) => {
-			Vue.set(
-				bookmark,
-				'tags',
-				bookmark.tags.filter((tag) => {
-					return tag !== oldTag
-				}),
-			)
+			bookmark.tags = bookmark.tags.filter((tag) => {
+				return tag !== oldTag
+			})
 		})
 	},
 	[mutations.DISPLAY_NEW_BOOKMARK](state, display) {
@@ -172,28 +163,20 @@ export default {
 		state.selection.bookmarks.push(item)
 	},
 	[mutations.REMOVE_SELECTION_BOOKMARK](state, item) {
-		Vue.set(
-			state.selection,
-			'bookmarks',
-			state.selection.bookmarks.filter((s) => !(s.id === item.id)),
-		)
+		state.selection.bookmarks = state.selection.bookmarks.filter((s) => !(s.id === item.id))
 	},
 	[mutations.ADD_SELECTION_FOLDER](state, item) {
 		state.selection.folders.push(item)
 	},
 	[mutations.REMOVE_SELECTION_FOLDER](state, item) {
-		Vue.set(
-			state.selection,
-			'folders',
-			state.selection.folders.filter((s) => !(s.id === item.id)),
-		)
+		state.selection.folders = state.selection.folders.filter((s) => !(s.id === item.id))
 	},
 
 	[mutations.ADD_BOOKMARK](state, bookmark) {
 		const existingBookmark = state.bookmarksById[bookmark.id]
 		if (!existingBookmark) {
 			state.bookmarks.push(bookmark)
-			Vue.set(state.bookmarksById, bookmark.id, bookmark)
+			state.bookmarksById[bookmark.id] = bookmark
 		}
 	},
 	[mutations.SET_BOOKMARK_URL](state, { id, url, target, available }) {
@@ -229,7 +212,7 @@ export default {
 				state.childrenByFolder[folderId].splice(index, 1)
 			})
 			state.bookmarks.splice(index, 1)
-			Vue.delete(state.bookmarksById, id)
+			delete state.bookmarksById[id]
 		}
 	},
 	[mutations.REMOVE_ALL_BOOKMARKS](state) {
@@ -240,7 +223,7 @@ export default {
 		state.bookmarks.sort((a, b) => b[column] - a[column])
 	},
 	[mutations.SET_BOOKMARK_COUNT](state, { folderId, count }) {
-		Vue.set(state.countsByFolder, folderId, count)
+		state.countsByFolder[folderId] = count
 	},
 	[mutations.SET_UNAVAILABLE_COUNT](state, count) {
 		state.unavailableCount = count
@@ -266,13 +249,13 @@ export default {
 	},
 
 	[mutations.INCREMENT_PAGE](state) {
-		Vue.set(state.fetchState, 'page', state.fetchState.page + 1)
+		state.fetchState.page = state.fetchState.page + 1
 	},
 	[mutations.RESET_PAGE](state) {
 		state.bookmarks = []
 		state.bookmarksById = {}
-		Vue.set(state.fetchState, 'page', 0)
-		Vue.set(state.fetchState, 'reachedEnd', false)
+		state.fetchState.page = 0
+		state.fetchState.reachedEnd = false
 	},
 	[mutations.SET_QUERY](state, query) {
 		if (JSON.stringify(query) !== JSON.stringify(state.fetchState.query)) {
@@ -282,53 +265,53 @@ export default {
 			state.bookmarks = []
 			state.bookmarksById = {}
 		}
-		Vue.set(state.fetchState, 'page', 0)
-		Vue.set(state.fetchState, 'reachedEnd', false)
-		Vue.set(state.fetchState, 'query', query)
+		state.fetchState.page = 0
+		state.fetchState.reachedEnd = false
+		state.fetchState.query = query
 
 		// cancel currently running request
 		if (typeof state.loading.bookmarks === 'function') {
 			state.loading.bookmarks()
 		}
 		// stop loading
-		Vue.set(state.loading, 'bookmarks', false)
+		state.loading.bookmarks = false
 	},
 	[mutations.FETCH_START](state, event) {
 		if (typeof state.loading[event.type] === 'function') {
 			state.loading[event.type]()
 		}
-		Vue.set(state.loading, event.type, event.cancel || true)
+		state.loading[event.type] = event.cancel || true
 	},
 	[mutations.FETCH_END](state, type) {
-		Vue.set(state.loading, type, false)
+		state.loading[type] = false
 	},
 
 	[mutations.REACHED_END](state) {
-		Vue.set(state.fetchState, 'reachedEnd', true)
+		state.fetchState.reachedEnd = true
 	},
 
 	[mutations.ADD_SHARED_FOLDER](state, folder) {
-		Vue.set(state.sharedFoldersById, folder.id, folder)
+		state.sharedFoldersById[folder.id] = folder
 	},
 
 	[mutations.ADD_SHARE](state, share) {
-		Vue.set(state.sharesById, share.id, share)
+		state.sharesById[share.id] = share
 	},
 	[mutations.REMOVE_SHARE](state, id) {
 		if (!state.sharesById[id]) {
 			return
 		}
-		Vue.delete(state.sharesById, id)
+		delete state.sharesById[id]
 	},
 
 	[mutations.ADD_PUBLIC_TOKEN](state, { folderId, token }) {
-		Vue.set(state.tokensByFolder, folderId, token)
+		state.tokensByFolder[folderId] = token
 	},
 	[mutations.REMOVE_PUBLIC_TOKEN](state, { folderId }) {
-		Vue.delete(state.tokensByFolder, folderId)
+		delete state.tokensByFolder[folderId]
 	},
 	[mutations.SET_FOLDER_CHILDREN_ORDER](state, { folderId, children }) {
-		Vue.set(state.childrenByFolder, folderId, children)
+		state.childrenByFolder[folderId] = children
 	},
 }
 

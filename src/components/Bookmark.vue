@@ -37,7 +37,7 @@
 								{{ displayTitle }}
 							</h3>
 							<span v-if="bookmark.description"
-								v-tooltip="bookmark.description"
+								:title="bookmark.description"
 								class="bookmark__description"><figure class="icon-file" />
 								{{ bookmark.description }}</span>
 						</div>

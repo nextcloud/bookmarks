@@ -32,12 +32,12 @@
 			</template>
 			<p>{{ t('bookmarks', 'The bookmarks app can automatically archive the web content of links you have bookmarked') }}</p>
 			<template v-if="scrapingEnabled">
-				<NcCheckboxRadioSwitch :checked="archiveEnabled" @update:checked="onChangeArchiveEnabled">
+				<NcCheckboxRadioSwitch :model-value="archiveEnabled" @update:model-value="onChangeArchiveEnabled">
 					{{ t('bookmarks', 'Enable archiving') }}
 				</NcCheckboxRadioSwitch>
 				<NcTextField v-if="archiveEnabled"
 					:label="t('bookmarks', 'Enter the path of a folder in your Files where bookmarked files should be stored.')"
-					:value="archivePath"
+					:model-value="archivePath"
 					:readonly="true"
 					@click="onChangeArchivePath" />
 			</template>
@@ -51,12 +51,12 @@
 				<BackupIcon :size="20" />
 			</template>
 			<p>{{ t('bookmarks', 'The bookmarks app can automatically backup your bookmarks on a daily basis to prevent data loss when syncing bookmarks across devices.') }}</p>
-			<NcCheckboxRadioSwitch :checked="backupEnabled" @update:checked="onChangeBackupEnabled">
+			<NcCheckboxRadioSwitch :model-value="backupEnabled" @update:model-value="onChangeBackupEnabled">
 				{{ t('bookmarks', 'Enable backups') }}
 			</NcCheckboxRadioSwitch>
 			<NcTextField v-if="backupEnabled"
 				:label="t('bookmarks', 'Enter the path of a folder in your Files where backups will be stored.')"
-				:value="backupPath"
+				:model-value="backupPath"
 				:readonly="true"
 				@click="onChangeBackupPath" />
 		</NcAppSettingsSection>
@@ -69,7 +69,7 @@
 			<p v-if="isAdmin && !contextChatInstalled">
 				{{ t('bookmarks', 'Context chat is currently not installed, but is required for this feature.') }}
 			</p>
-			<NcCheckboxRadioSwitch :checked="contextChatEnabled" :disabled="!archiveEnabled" @update:checked="onChangeContextChatEnabled">
+			<NcCheckboxRadioSwitch :model-value="contextChatEnabled" :disabled="!archiveEnabled" @update:model-value="onChangeContextChatEnabled">
 				{{ t('bookmarks', 'Enable Context Chat integration') }}
 			</NcCheckboxRadioSwitch>
 		</NcAppSettingsSection>
@@ -135,11 +135,12 @@
 	</NcAppSettingsDialog>
 </template>
 <script>
+import { markRaw } from 'vue'
 import { generateUrl } from '@nextcloud/router'
 import { actions } from '../store/index.js'
 import { getRequestToken, getCurrentUser } from '@nextcloud/auth'
 import { getFilePickerBuilder } from '@nextcloud/dialogs'
-import { privateRoutes } from '../router.js'
+import { privateRoutes } from '../routes.js'
 import { NcAppSettingsSection, NcAppSettingsDialog, NcCheckboxRadioSwitch, NcTextField } from '@nextcloud/vue'
 import { ImportIcon, ArchiveIcon, BackupIcon, LinkIcon, ApplicationIcon, ApplicationImportIcon, ContextChatIcon, HeartIcon } from './Icons.js'
 import LifebuoyIcon from 'vue-material-design-icons/Lifebuoy.vue'
@@ -154,21 +155,22 @@ export default {
 			required: true,
 		},
 	},
+	emits: ['update:settingsOpen'],
 	data() {
 		return {
 			importing: false,
 			deleting: false,
 			addToHomeScreen: null,
-			archivePathPicker: getFilePickerBuilder(this.t('bookmarks', 'Archive path'))
+			archivePathPicker: markRaw(getFilePickerBuilder(this.t('bookmarks', 'Archive path'))
 				.allowDirectories(true)
 				.setType(1)// CHOOSE
 				.setMultiSelect(false)
-				.build(),
-			backupPathPicker: getFilePickerBuilder(this.t('bookmarks', 'Backup path'))
+				.build()),
+			backupPathPicker: markRaw(getFilePickerBuilder(this.t('bookmarks', 'Backup path'))
 				.allowDirectories(true)
 				.setType(1)// CHOOSE
 				.setMultiSelect(false)
-				.build(),
+				.build()),
 		}
 	},
 	computed: {
@@ -238,26 +240,26 @@ export default {
 
 			window.location = generateUrl(`/apps/bookmarks/bookmark/export?requesttoken=${encodeURIComponent(getRequestToken())}`)
 		},
-		async onChangeArchiveEnabled(e) {
+		async onChangeArchiveEnabled() {
 			await this.$store.dispatch(actions.SET_SETTING, {
 				key: 'archive.enabled',
 				value: String(!this.archiveEnabled),
 			})
 		},
-		async onChangeContextChatEnabled(e) {
+		async onChangeContextChatEnabled() {
 			await this.$store.dispatch(actions.SET_SETTING, {
 				key: 'contextchat.enabled',
 				value: String(!this.contextChatEnabled),
 			})
 		},
-		async onChangeArchivePath(e) {
+		async onChangeArchivePath() {
 			const path = await this.archivePathPicker.pick()
 			await this.$store.dispatch(actions.SET_SETTING, {
 				key: 'archive.filePath',
 				value: path,
 			})
 		},
-		async onChangeBackupPath(e) {
+		async onChangeBackupPath() {
 			if (!this.backupEnabled) {
 				return
 			}
@@ -267,7 +269,7 @@ export default {
 				value: path,
 			})
 		},
-		async onChangeBackupEnabled(e) {
+		async onChangeBackupEnabled() {
 			await this.$store.dispatch(actions.SET_SETTING, {
 				key: 'backup.enabled',
 				value: String(!this.backupEnabled),

@@ -3,20 +3,15 @@
  *
  * This file is licensed under the Affero General Public License version 3 or later. See the COPYING file.
  */
-import Vue from 'vue'
-import { Tooltip } from '@nextcloud/vue'
+import { createApp } from 'vue'
 import App from './components/ViewAdmin.vue'
 import store from './store/index.js'
 import AppGlobal from './mixins/AppGlobal.js'
-import { Store } from 'vuex'
+import { createStore } from 'vuex'
 
-Vue.mixin(AppGlobal)
-Vue.directive('tooltip', Tooltip)
-
-const BookmarksApp = (global.Bookmarks = new Vue({
-	el: '#bookmarks',
-	store: new Store(store),
-	render: h => h(App),
-}))
+const BookmarksApp = (global.Bookmarks = createApp(App)
+	.use(createStore(store))
+	.mixin(AppGlobal)
+	.mount('#bookmarks'))
 
 export default BookmarksApp

@@ -5,86 +5,105 @@
   -->
 
 <template>
-	<NcAppNavigation class="navigation">
+	<NcAppNavigation class="navigation" :aria-label="t('bookmarks', 'Bookmarks')">
 		<template #list>
 			<NcAppNavigationItem key="menu-home"
 				:to="{ name: routes.HOME }"
-				:name="t('bookmarks', 'All bookmarks')"
-				:exact="true">
-				<HomeIcon slot="icon" :size="20" />
-				<NcCounterBubble slot="counter">
-					{{ allBookmarksCount | largeNumbers }}
-				</NcCounterBubble>
+				:name="t('bookmarks', 'All bookmarks')">
+				<template #icon>
+					<HomeIcon :size="20" />
+				</template>
+				<template #counter>
+					<NcCounterBubble :count="allBookmarksCount ?? 0" />
+				</template>
 			</NcAppNavigationItem>
 			<NcAppNavigationItem key="menu-recent"
 				:to="{ name: routes.RECENT }"
 				:name="t('bookmarks', 'Recent')">
-				<HistoryIcon slot="icon" :size="20" />
+				<template #icon>
+					<HistoryIcon :size="20" />
+				</template>
 			</NcAppNavigationItem>
 			<NcAppNavigationItem key="menu-frequent"
 				:to="{ name: routes.FREQUENT }"
 				:name="t('bookmarks', 'Frequently clicked')">
-				<Hotness slot="icon" :size="20" />
+				<template #icon>
+					<Hotness :size="20" />
+				</template>
 			</NcAppNavigationItem>
 			<NcAppNavigationItem key="menu-shared-folders"
 				:to="{ name: routes.SHARED_FOLDERS }"
 				:name="t('bookmarks', 'Shared with you')">
-				<ShareVariantIcon slot="icon" :size="20" />
-				<NcCounterBubble slot="counter">
-					{{ sharedFoldersCount | largeNumbers }}
-				</NcCounterBubble>
+				<template #icon>
+					<ShareVariantIcon :size="20" />
+				</template>
+				<template #counter>
+					<NcCounterBubble :count="sharedFoldersCount ?? 0" />
+				</template>
 			</NcAppNavigationItem>
 			<NcAppNavigationItem v-if="scrapingEnabled && archiveEnabled"
 				key="menu-archived"
 				:to="{ name: routes.ARCHIVED }"
 				:name="t('bookmarks', 'Files')">
-				<FileDocumentMultipleIcon slot="icon" :size="20" />
-				<NcCounterBubble slot="counter">
-					{{ archivedBookmarksCount | largeNumbers }}
-				</NcCounterBubble>
+				<template #icon>
+					<FileDocumentMultipleIcon :size="20" />
+				</template>
+				<template #counter>
+					<NcCounterBubble :count="archivedBookmarksCount ?? 0" />
+				</template>
 			</NcAppNavigationItem>
 			<NcAppNavigationItem key="menu-duplicated"
 				:to="{ name: routes.DUPLICATED }"
 				:name="t('bookmarks', 'Duplicates')">
-				<VectorLinkIcon slot="icon" :size="20" />
-				<NcCounterBubble slot="counter">
-					{{ duplicatedBookmarksCount | largeNumbers }}
-				</NcCounterBubble>
+				<template #icon>
+					<VectorLinkIcon :size="20" />
+				</template>
+				<template #counter>
+					<NcCounterBubble :count="duplicatedBookmarksCount ?? 0" />
+				</template>
 			</NcAppNavigationItem>
 			<NcAppNavigationItem key="menu-unavailable"
 				:to="{ name: routes.UNAVAILABLE }"
 				:name="t('bookmarks', 'Broken links')">
-				<LinkVariantOffIcon slot="icon" :size="20" />
-				<NcCounterBubble slot="counter">
-					{{ unavailableBookmarksCount | largeNumbers }}
-				</NcCounterBubble>
+				<template #icon>
+					<LinkVariantOffIcon :size="20" />
+				</template>
+				<template #counter>
+					<NcCounterBubble :count="unavailableBookmarksCount ?? 0" />
+				</template>
 			</NcAppNavigationItem>
 			<NcAppNavigationSpacer />
 			<NcAppNavigationNewItem key="menu-new-tag"
 				:name="t('bookmarks', 'New tag')"
 				@new-item="onNewTag">
-				<TagPlusIcon slot="icon" :size="20" />
+				<template #icon>
+					<TagPlusIcon :size="20" />
+				</template>
 			</NcAppNavigationNewItem>
 			<template v-if="tags && Boolean(tags.length)">
 				<NcAppNavigationItem key="menu-tags"
 					:name="t('bookmarks', 'Search tags')"
 					@click="onSearchTags">
-					<TagMultipleIcon slot="icon" :size="20" />
+					<template #icon>
+						<TagMultipleIcon :size="20" />
+					</template>
 				</NcAppNavigationItem>
 				<NcAppNavigationItem v-for="tag in tags"
 					:key="'tag-'+tag.name"
-					v-drop-target="{allow: (e) => allowDropOnTag(tag.name, e), drop: (e) => onDropOnTag(tag.name, e)}"
+					v-drop-target="{allow: allowDropOnTag, drop: (e) => onDropOnTag(tag.name, e)}"
 					:to="tag.route"
 					:force-menu="true"
 					:edit-label="t('bookmarks', 'Rename')"
 					:editable="!isPublic"
 					:name="tag.name"
 					@update:name="onRenameTag(tag.name, $event)">
-					<TagIcon slot="icon" :size="20" />
-					<NcCounterBubble slot="counter">
-						{{ tag.count | largeNumbers }}
-					</NcCounterBubble>
-					<template v-if="!isPublic" slot="actions">
+					<template #icon>
+						<TagIcon :size="20" />
+					</template>
+					<template #counter>
+						<NcCounterBubble :count="tag.count ?? 0" />
+					</template>
+					<template v-if="!isPublic" #actions>
 						<NcActionButton :close-after-click="true" @click="onDeleteTag(tag.name)">
 							<template #icon>
 								<DeleteIcon :size="20" />
@@ -96,7 +115,9 @@
 				<NcAppNavigationItem key="menu-untagged"
 					:to="{ name: routes.UNTAGGED }"
 					:name="t('bookmarks', 'Untagged')">
-					<TagOffIcon slot="icon" :size="20" />
+					<template #icon>
+						<TagOffIcon :size="20" />
+					</template>
 				</NcAppNavigationItem>
 			</template>
 		</template>
@@ -106,31 +127,32 @@
 					<template #icon>
 						<GaugeIcon :size="20" />
 					</template>
-					<ProgressBar :val="allBookmarksCount >= bookmarksLimit ? 100 : (allBookmarksCount / bookmarksLimit) * 100" />
+					<NcProgressBar :value="(allBookmarksCount ?? 0) / bookmarksLimit * 100" />
 				</NcAppNavigationItem>
 			</template>
 			<NcAppNavigationItem key="menu-trashbin"
 				:to="{ name: routes.TRASHBIN }"
 				:name="t('bookmarks', 'Trash Bin')">
-				<TrashbinIcon slot="icon" :size="20" />
-				<NcCounterBubble slot="counter">
-					{{ deletedBookmarksCount | largeNumbers }}
-				</NcCounterBubble>
+				<template #icon>
+					<TrashbinIcon :size="20" />
+				</template>
+				<template #counter>
+					<NcCounterBubble :count="deletedBookmarksCount ?? 0" />
+				</template>
 			</NcAppNavigationItem>
 			<NcAppNavigationItem :name="t('bookmarks', 'Bookmarks Settings')" @click="settingsOpen = !settingsOpen">
 				<template #icon>
 					<CogIcon :size="20" />
 				</template>
 			</NcAppNavigationItem>
-			<Settings :settings-open.sync="settingsOpen" />
+			<Settings v-model:settings-open="settingsOpen" />
 		</template>
 	</NcAppNavigation>
 </template>
 
 <script>
-import { NcActionButton, NcAppNavigation, NcAppNavigationItem, NcAppNavigationNewItem, NcCounterBubble, NcAppNavigationSpacer } from '@nextcloud/vue'
+import { NcActionButton, NcAppNavigation, NcAppNavigationItem, NcAppNavigationNewItem, NcCounterBubble, NcAppNavigationSpacer, NcProgressBar } from '@nextcloud/vue'
 import { Hotness, TrashbinIcon, HomeIcon, HistoryIcon, TagOffIcon, LinkVariantOffIcon, ShareVariantIcon, FileDocumentMultipleIcon, TagPlusIcon, TagMultipleIcon, VectorLinkIcon, TagIcon, DeleteIcon, GaugeIcon, CogIcon } from './Icons.js'
-import ProgressBar from 'vue-simple-progress'
 import Settings from './Settings.vue'
 import { actions, mutations } from '../store/index.js'
 
@@ -144,7 +166,7 @@ export default {
 		NcAppNavigationSpacer,
 		NcActionButton,
 		Settings,
-		ProgressBar,
+		NcProgressBar,
 		HistoryIcon,
 		TagOffIcon,
 		LinkVariantOffIcon,
@@ -162,11 +184,6 @@ export default {
 		Hotness,
 	},
 
-	filters: {
-		largeNumbers(num) {
-			return num > 10000 ? Math.round(num / 1000) + 'K' : num >= 1000 ? (Math.round(num / 100) / 10) + 'K' : num
-		},
-	},
 	data() {
 		return {
 			settingsOpen: false,
@@ -227,7 +244,7 @@ export default {
 		onNewTag(tagName) {
 			this.$store.commit(mutations.ADD_TAG, tagName)
 		},
-		allowDropOnTag(tagName) {
+		allowDropOnTag() {
 			return !this.$store.state.selection.folders.length && this.$store.state.selection.bookmarks.length
 		},
 		onDropOnTag(tagName) {

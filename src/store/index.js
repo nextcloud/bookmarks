@@ -4,16 +4,12 @@
  * This file is licensed under the Affero General Public License version 3 or later. See the COPYING file.
  */
 
-import Vue from 'vue'
-import Vuex from 'vuex'
 import Mutations from './mutations.js'
 import Actions from './actions.js'
-import { privateRoutes, publicRoutes } from '../router.js'
+import { privateRoutes, publicRoutes } from '../routes.js'
 import { generateUrl } from '@nextcloud/router'
 import { getCurrentUser } from '@nextcloud/auth'
 import { findFolder } from './findFolder.js'
-
-Vue.use(Vuex)
 
 export { mutations } from './mutations.js'
 
@@ -53,7 +49,7 @@ export default {
 			backupPath: '',
 			backupEnabled: '1',
 			hasSeenWhatsnew: '',
-			hasSeenSupportThisProject: 0,
+			hasSeenSupportThisProject: '',
 			shareapi_allow_links: true,
 		},
 		bookmarks: [],

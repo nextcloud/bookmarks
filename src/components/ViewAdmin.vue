@@ -5,7 +5,7 @@
   -->
 
 <template>
-	<div id="bookmarks">
+	<div>
 		<figure v-if="loading" class="icon-loading loading" />
 		<figure v-if="!loading && success" class="icon-checkmark success" />
 		<NcSettingsSection :name="t('bookmarks', 'Privacy')"
