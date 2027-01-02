@@ -135,9 +135,8 @@ class TreeMapper extends QBMapper {
 	 * @param string $type
 	 * @psalm-param T $type
 	 * @psalm-template T as TreeMapper::TYPE_*
-	 * @psalm-template E as (T is TreeMapper::TYPE_FOLDER ? Folder : (T is TreeMapper::TYPE_BOOKMARK ? Bookmark : SharedFolder))
 	 * @return Entity[] all fetched entities
-	 * @psalm-return list<E>
+	 * @psalm-return list<(T is TreeMapper::TYPE_FOLDER ? Folder : (T is TreeMapper::TYPE_BOOKMARK ? Bookmark : SharedFolder))>
 	 */
 	protected function findEntitiesWithType(IQueryBuilder $query, string $type): array {
 		$cursor = $query->executeQuery();
@@ -160,9 +159,9 @@ class TreeMapper extends QBMapper {
 	 * @param IQueryBuilder $query
 	 * @param string $type
 	 * @psalm-param T $type
-	 * @return E the entity
+	 * @return Entity the entity
+	 * @psalm-return (T is TreeMapper::TYPE_FOLDER ? Folder : (T is TreeMapper::TYPE_BOOKMARK ? Bookmark : SharedFolder))
 	 * @psalm-template T as TreeMapper::TYPE_*
-	 * @psalm-template E as (T is TreeMapper::TYPE_FOLDER ? Folder : (T is TreeMapper::TYPE_BOOKMARK ? Bookmark : SharedFolder))
 	 * @throws DoesNotExistException if the item does not exist
 	 * @throws MultipleObjectsReturnedException if more than one item exist
 	 */
@@ -279,9 +278,8 @@ class TreeMapper extends QBMapper {
 	 * @param int $folderId
 	 * @param bool $softDeleted
 	 * @return list<Entity>
-	 * @psalm-return list<E>
+	 * @psalm-return list<(T is TreeMapper::TYPE_FOLDER ? Folder : (T is TreeMapper::TYPE_BOOKMARK ? Bookmark : SharedFolder))>
 	 * @psalm-template T as TreeMapper::TYPE_*
-	 * @psalm-template E as (T is TreeMapper::TYPE_FOLDER ? Folder : (T is TreeMapper::TYPE_BOOKMARK ? Bookmark : SharedFolder))
 	 */
 	public function findChildren(string $type, int $folderId, ?bool $softDeleted = null): array {
 		$listSoftDeleted = $softDeleted ?? $this->isEntrySoftDeleted(self::TYPE_FOLDER, $folderId);
@@ -353,9 +351,8 @@ class TreeMapper extends QBMapper {
 	 * @psalm-param T $type
 	 * @param int $folderId
 	 * @return list<Entity>
-	 * @psalm-return list<E>
+	 * @psalm-return list<(T is TreeMapper::TYPE_FOLDER ? Folder : (T is TreeMapper::TYPE_BOOKMARK ? Bookmark : SharedFolder))>
 	 * @psalm-template T as TreeMapper::TYPE_*
-	 * @psalm-template E as (T is TreeMapper::TYPE_FOLDER ? Folder : (T is TreeMapper::TYPE_BOOKMARK ? Bookmark : SharedFolder))
 	 */
 	public function findByAncestorFolder(string $type, int $folderId): array {
 		if ($type === TreeMapper::TYPE_FOLDER) {
@@ -1160,9 +1157,8 @@ class TreeMapper extends QBMapper {
 	 * @param string $type
 	 * @psalm-param T $type
 	 * @return array
-	 * @psalm-return E[]
+	 * @psalm-return list<(T is TreeMapper::TYPE_FOLDER ? Folder : (T is TreeMapper::TYPE_BOOKMARK ? Bookmark : SharedFolder))>
 	 * @psalm-template T as TreeMapper::TYPE_*
-	 * @psalm-template E as (T is TreeMapper::TYPE_FOLDER ? Folder : (T is TreeMapper::TYPE_BOOKMARK ? Bookmark : SharedFolder))
 	 * @throws UrlParseError|Exception
 	 */
 	public function getSoftDeletedRootItems(string $userId, string $type): array {
@@ -1232,7 +1228,7 @@ class TreeMapper extends QBMapper {
 			->where($qb->expr()->eq('t.parent_folder', $qb->createPositionalParameter($folderId)))
 			->andWhere($qb->expr()->eq('t.type', $qb->createPositionalParameter(TreeMapper::TYPE_BOOKMARK)))
 			->andWhere($qb->expr()->isNull('t.soft_deleted_at'));
-		$countChildren = $qb->executeQuery()->fetch(PDO::FETCH_COLUMN);
+		$countChildren = (int)$qb->executeQuery()->fetchOne();
 
 		$qb = $this->db->getQueryBuilder();
 		$qb
