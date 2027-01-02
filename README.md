@@ -31,7 +31,8 @@ This app provides you with a web interface for collecting and organizing bookmar
 - Bookmarks for Nextcloud - client app for Android (phone and tablet) with folders, tags, search, sync ([Google Play Store - Bookmarks for Nextcloud](https://play.google.com/store/apps/details?id=de.emasty.bookmarks))
 - Apps for Nextcloud - client app for Android (phone and tablet) with folders, tags, search and offline editing; it also includes Deck, Notes and News ([Google Play Store - Apps for Nextcloud](https://play.google.com/store/apps/details?id=com.desarrollodroide.nextcloudapps))
 - [Floccus](https://floccus.org) - Bookmark sync as Browser extension for Firefox/Chromium-based browsers, Android & iOS Apps
-
+- [Bkmrks](https://github.com/VossiVersuchtsMal/nextcloud-bookmark-android-app) - Open-source client app for Android with folders, tags, search, background sync and offline copy ([Download](https://github.com/VossiVersuchtsMal/nextcloud-bookmark-android-app/releases/latest))
+  
 ### Browser
 
 - [Owncloud Bookmarks](https://chrome.google.com/webstore/detail/owncloud-bookmarks/eomolhpeokmbnincelpkagpapjpeeckc) - Bookmarks extension for Chromium-based browsers (Chromium/Chrome/Opera/Vivaldi)
